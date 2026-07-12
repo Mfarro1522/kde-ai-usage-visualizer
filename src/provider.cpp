@@ -27,12 +27,27 @@ QString Provider::brandIconPath() const {
     QString slug = m_name.toLower();
     slug.replace(QLatin1Char('.'), QLatin1String());
     slug.replace(QLatin1Char(' '), QLatin1String());
-    QStringList candidates = {
-        QStringLiteral("%1-dark.svg").arg(slug),
-        QStringLiteral("%1-dark.png").arg(slug),
-        QStringLiteral("%1.svg").arg(slug),
-        QStringLiteral("%1.png").arg(slug),
-    };
+
+    // Aliases for asset filenames that differ from display name
+    QStringList slugs{slug};
+    if (slug == QLatin1String("claude"))
+        slugs << QStringLiteral("claudecode") << QStringLiteral("anthropic");
+    if (slug == QLatin1String("codex"))
+        slugs << QStringLiteral("openai");
+    if (slug == QLatin1String("opencode"))
+        slugs << QStringLiteral("opencode-go");
+
+    QStringList candidates;
+    for (const QString &s : slugs) {
+        candidates << QStringLiteral("%1-dark.svg").arg(s)
+                   << QStringLiteral("%1-dark.png").arg(s)
+                   << QStringLiteral("%1-color-dark.svg").arg(s)
+                   << QStringLiteral("%1-color-dark.png").arg(s)
+                   << QStringLiteral("%1-color.svg").arg(s)
+                   << QStringLiteral("%1-color.png").arg(s)
+                   << QStringLiteral("%1.svg").arg(s)
+                   << QStringLiteral("%1.png").arg(s);
+    }
 
     QStringList roots;
     QDir binDir(QCoreApplication::applicationDirPath());
