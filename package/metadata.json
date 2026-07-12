@@ -6,19 +6,19 @@
                 "Name": "mauri"
             }
         ],
-        "Website": "https://github.com/Mfarro1522/planfuel",
+        "Website": "https://github.com/Mfarro1522/kde-ai-usage-visualizer",
         "Categories": [
             "System Information"
         ],
-        "Description": "Track Z.ai and MiniMax coding-plan usage from your KDE panel.",
-        "Description[es]": "Monitorea el uso de tu coding plan de Z.ai y MiniMax desde el panel de KDE.",
+        "Description": "KDE Plasma 6 AI coding-plan usage visualizer — Z.ai, MiniMax, Claude, Codex, Antigravity, OpenCode quotas on your panel.",
+        "Description[es]": "Visualizador de cuotas de coding plans de IA para Plasma 6 — Z.ai, MiniMax, Claude, Codex, Antigravity y OpenCode en el panel.",
         "EnabledByDefault": true,
         "Icon": "preferences-system-network",
         "Id": "org.kde.cuotas",
         "License": "MIT",
-        "Name": "AI Usage",
-        "Name[es]": "Uso de IA",
-        "Version": "0.1.0"
+        "Name": "AI Usage Visualizer",
+        "Name[es]": "Visualizador de uso de IA",
+        "Version": "0.2.0"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-MainScript": "ui/main.qml"

@@ -207,7 +207,7 @@ PlasmoidItem {
 
         PlasmaCore.ToolTipArea {
             anchors.fill: parent
-            mainText: compact.provider ? compact.provider.name : i18n("PlanFuel")
+            mainText: compact.provider ? compact.provider.name : i18n("AI Usage Visualizer")
             subText: {
                 if (!compact.provider) return i18n("No provider")
                 if (compact.firstLimit)
@@ -269,7 +269,7 @@ PlasmoidItem {
 
             PlasmaComponents.Label {
                 visible: cfg.expanded_show_header !== false
-                text: i18n("PlanFuel")
+                text: i18n("AI Usage")
                 font.pixelSize: Kirigami.Theme.defaultFont.pixelSize + 2
                 font.weight: Font.DemiBold
                 Layout.fillWidth: true
