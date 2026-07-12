@@ -2,12 +2,19 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasmoid
 
 Rectangle {
     id: card
 
     property var provider
     property bool isSelected: false
+    property string meterStyle: (Plasmoid.configuration.expanded_meter || "bar")
+    property bool showResets: Plasmoid.configuration.expanded_show_resets !== false
+    property bool dense: !!Plasmoid.configuration.expanded_dense
+    property bool useBrand: Plasmoid.configuration.use_brand_colors !== false
+    property int cardRadius: Plasmoid.configuration.card_radius || 8
+    property bool showBorder: Plasmoid.configuration.show_border !== false
 
     signal switchTo()
 
@@ -15,30 +22,31 @@ Rectangle {
     readonly property bool isUnavailable: st === 3
     readonly property bool isError: st === 2
     readonly property bool hasData: provider && provider.limits && provider.limits.length > 0
+    readonly property color brand: (useBrand && provider) ? provider.accentColor : Kirigami.Theme.highlightColor
 
-    implicitHeight: col.implicitHeight + 32
-    radius: 8
+    implicitHeight: col.implicitHeight + (dense ? 16 : 32)
+    radius: cardRadius
     opacity: isUnavailable ? 0.75 : 1.0
     color: Qt.darker(Kirigami.Theme.backgroundColor, isSelected ? 1.05 : 1.10)
-    border.color: isSelected ? (provider ? provider.accentColor : Kirigami.Theme.highlightColor)
-                              : Qt.rgba(1, 1, 1, 0.08)
-    border.width: isSelected ? 2 : 1
+    border.color: isSelected ? brand
+                  : (showBorder ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+    border.width: isSelected ? 2 : (showBorder ? 1 : 0)
 
     ColumnLayout {
         id: col
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 16
-        spacing: 8
+        anchors.margins: dense ? 10 : 16
+        spacing: dense ? 4 : 8
 
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
 
             Kirigami.Icon {
-                Layout.preferredWidth: 20
-                Layout.preferredHeight: 20
+                Layout.preferredWidth: dense ? 16 : 20
+                Layout.preferredHeight: dense ? 16 : 20
                 source: (card.provider && card.provider.brandIconPath && card.provider.brandIconPath.length > 0)
                         ? card.provider.brandIconPath
                         : "preferences-system-network"
@@ -47,12 +55,11 @@ Rectangle {
             Label {
                 text: card.provider ? card.provider.name : ""
                 font.weight: Font.DemiBold
-                font.pixelSize: Kirigami.Theme.defaultFont.pixelSize + 1
-                color: card.provider ? card.provider.accentColor : Kirigami.Theme.textColor
+                font.pixelSize: Kirigami.Theme.defaultFont.pixelSize + (dense ? 0 : 1)
+                color: card.brand
                 Layout.fillWidth: true
             }
 
-            // Status chip
             Rectangle {
                 visible: card.isUnavailable || card.isError || (!card.hasData && card.st === 0)
                 radius: 4
@@ -60,10 +67,11 @@ Rectangle {
                        ? Qt.rgba(0.5, 0.5, 0.6, 0.35)
                        : (card.isError ? Qt.rgba(0.9, 0.3, 0.3, 0.35) : Qt.rgba(0.4, 0.5, 0.9, 0.3))
                 implicitHeight: chipLabel.implicitHeight + 4
-                implicitWidth: chipLabel.implicitWidth + 10
+                implicitWidth: Math.min(chipLabel.implicitWidth + 10, 200)
                 Label {
                     id: chipLabel
                     anchors.centerIn: parent
+                    width: Math.min(implicitWidth, 180)
                     text: card.isUnavailable
                           ? (card.provider && card.provider.statusMessage && card.provider.statusMessage.length
                              ? card.provider.statusMessage
@@ -71,7 +79,6 @@ Rectangle {
                           : (card.isError ? i18n("Error") : i18n("Loading…"))
                     font.pixelSize: Kirigami.Theme.smallFont.pixelSize - 1
                     elide: Text.ElideRight
-                    width: Math.min(implicitWidth, 180)
                 }
             }
 
@@ -79,10 +86,11 @@ Rectangle {
                 visible: card.hasData
                 text: Math.round(card.provider.limits[0].remainingPercent) + "% left"
                 font.weight: Font.DemiBold
-                color: card.provider ? card.provider.accentColor : Kirigami.Theme.textColor
+                color: card.brand
             }
         }
 
+        // list / dense single-line meters for all windows
         Repeater {
             model: card.hasData ? card.provider.limits : []
             delegate: ColumnLayout {
@@ -102,14 +110,19 @@ Rectangle {
                         text: Math.round(modelData.remainingPercent) + "% left"
                         font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                         font.weight: Font.DemiBold
-                        color: card.provider ? card.provider.accentColor : Kirigami.Theme.textColor
+                        color: card.brand
                     }
                 }
 
-                CapsuleBar {
+                UsageMeter {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: implicitHeight
                     fraction: modelData.remainingPercent / 100
-                    accent: card.provider ? card.provider.accentColor : "#7A69DB"
+                    accent: card.brand
+                    style: card.meterStyle
+                    barHeight: card.dense ? 4 : 6
+                    circleSize: card.dense ? 14 : 18
+                    asciiCells: Plasmoid.configuration.ascii_width || 10
                 }
 
                 Label {
@@ -117,7 +130,7 @@ Rectangle {
                     font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                     color: Kirigami.Theme.textColor
                     opacity: 0.6
-                    visible: modelData.resetDescription && modelData.resetDescription.length > 0
+                    visible: card.showResets && modelData.resetDescription && modelData.resetDescription.length > 0
                 }
             }
         }
