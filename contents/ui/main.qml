@@ -5,6 +5,7 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
 import org.kde.cuotas
+import "colorThemes.js" as Themes
 
 PlasmoidItem {
     id: root
@@ -14,9 +15,31 @@ PlasmoidItem {
     readonly property var cfg: Plasmoid.configuration
     readonly property string compactStyle: (cfg.compact_style || "bar").toLowerCase()
     readonly property string expandedStyle: (cfg.expanded_style || "cards").toLowerCase()
-    readonly property bool useBrand: cfg.use_brand_colors !== false
+    readonly property string colorMode: (cfg.color_mode || (cfg.use_brand_colors === false ? "palette" : "brand")).toLowerCase()
 
     preferredRepresentation: compactRepresentation
+
+    /// Resolve accent for a provider. index = position among enabled providers.
+    function accentFor(provider, index) {
+        if (!provider)
+            return Kirigami.Theme.highlightColor
+        const mode = colorMode
+        if (mode === "theme")
+            return Kirigami.Theme.highlightColor
+        if (mode === "palette")
+            return Themes.colorAt(cfg.palette_family || "pastel", cfg.palette_variant || 0, index || 0)
+        // brand (default)
+        return provider.accentColor || Kirigami.Theme.highlightColor
+    }
+
+    function enabledIndexOf(name) {
+        const list = ProviderRegistry.enabledProviders
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && list[i].name === name)
+                return i
+        }
+        return 0
+    }
 
     // ── Auto size helpers (used when style changes; manual sliders override via cfg) ──
     function compactContentWidth() {
@@ -109,7 +132,7 @@ PlasmoidItem {
         readonly property var provider: ProviderRegistry.providerByName(root.selectedProvider)
         readonly property var firstLimit: (provider && provider.limits.length > 0) ? provider.limits[0] : null
         readonly property real frac: firstLimit ? firstLimit.remainingPercent / 100 : 0
-        readonly property color brand: (root.useBrand && provider) ? provider.accentColor : Kirigami.Theme.highlightColor
+        readonly property color brand: root.accentFor(provider, root.enabledIndexOf(root.selectedProvider))
         readonly property string pctText: firstLimit ? (Math.round(firstLimit.remainingPercent) + "%") : "—"
         readonly property bool meterFills: root.compactStyle === "bar"
 
@@ -256,8 +279,11 @@ PlasmoidItem {
                 model: expandedView.showCards ? ProviderRegistry.enabledProviders : []
                 delegate: ProviderCard {
                     required property var modelData
+                    required property int index
                     Layout.fillWidth: true
                     provider: modelData
+                    providerIndex: index
+                    accentOverride: root.accentFor(modelData, index)
                     isSelected: modelData && modelData.name === root.selectedProvider
                     dense: expandedView.dense
                     onSwitchTo: {
@@ -279,9 +305,10 @@ PlasmoidItem {
                         required property var modelData
                         width: 92
                         height: 100
+                        required property int index
                         readonly property var lim: (modelData && modelData.limits && modelData.limits.length)
                                                    ? modelData.limits[0] : null
-                        readonly property color brand: (root.useBrand && modelData) ? modelData.accentColor : Kirigami.Theme.highlightColor
+                        readonly property color brand: root.accentFor(modelData, index)
 
                         Column {
                             anchors.centerIn: parent
@@ -326,10 +353,11 @@ PlasmoidItem {
                     model: expandedView.showAscii ? ProviderRegistry.enabledProviders : []
                     delegate: PlasmaComponents.Label {
                         required property var modelData
+                        required property int index
                         Layout.fillWidth: true
                         font.family: "monospace"
                         font.pixelSize: 12
-                        color: (root.useBrand && modelData) ? modelData.accentColor : Kirigami.Theme.textColor
+                        color: root.accentFor(modelData, index)
                         text: {
                             if (!modelData) return ""
                             const lim = (modelData.limits && modelData.limits.length) ? modelData.limits[0] : null

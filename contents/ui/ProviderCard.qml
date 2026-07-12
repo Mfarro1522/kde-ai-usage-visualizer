@@ -8,11 +8,12 @@ Rectangle {
     id: card
 
     property var provider
+    property int providerIndex: 0
+    property color accentOverride: "transparent"
     property bool isSelected: false
     property string meterStyle: (Plasmoid.configuration.expanded_meter || "bar")
     property bool showResets: Plasmoid.configuration.expanded_show_resets !== false
     property bool dense: !!Plasmoid.configuration.expanded_dense
-    property bool useBrand: Plasmoid.configuration.use_brand_colors !== false
     property int cardRadius: Plasmoid.configuration.card_radius || 8
     property bool showBorder: Plasmoid.configuration.show_border !== false
 
@@ -22,7 +23,13 @@ Rectangle {
     readonly property bool isUnavailable: st === 3
     readonly property bool isError: st === 2
     readonly property bool hasData: provider && provider.limits && provider.limits.length > 0
-    readonly property color brand: (useBrand && provider) ? provider.accentColor : Kirigami.Theme.highlightColor
+    readonly property color brand: {
+        if (accentOverride && accentOverride !== Qt.rgba(0, 0, 0, 0)
+                && String(accentOverride) !== "#00000000"
+                && String(accentOverride) !== "transparent")
+            return accentOverride
+        return provider ? provider.accentColor : Kirigami.Theme.highlightColor
+    }
 
     implicitHeight: col.implicitHeight + (dense ? 16 : 32)
     radius: cardRadius

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../colorThemes.js" as Themes
 
 Item {
     id: page
@@ -30,6 +31,9 @@ Item {
     property bool cfg_show_border
     property int cfg_card_radius
     property int cfg_ascii_width
+    property string cfg_color_mode
+    property string cfg_palette_family
+    property int cfg_palette_variant
 
     function indexOfValue(model, value) {
         for (let i = 0; i < model.length; ++i)
@@ -37,7 +41,6 @@ Item {
         return 0
     }
 
-    // When style changes, pick a sensible default size (user can still drag sliders after).
     function applyCompactStyleDefaults(style) {
         const s = (style || "bar").toLowerCase()
         if (s === "circle") {
@@ -54,10 +57,8 @@ Item {
         } else if (s === "blocks" || s === "ascii" || s === "hash" || s === "dots" || s === "braille") {
             cfg_compact_width = 130
             if (!cfg_ascii_width) cfg_ascii_width = 8
-        } else {
-            // bar
-            if (!cfg_compact_width || cfg_compact_width < 80)
-                cfg_compact_width = 120
+        } else if (!cfg_compact_width || cfg_compact_width < 80) {
+            cfg_compact_width = 120
         }
     }
 
@@ -71,10 +72,43 @@ Item {
         } else if (s === "list" || s === "dense") {
             cfg_expanded_width = 340
             cfg_expanded_dense = true
-        } else {
-            if (!cfg_expanded_width || cfg_expanded_width < 300)
-                cfg_expanded_width = 380
+        } else if (!cfg_expanded_width || cfg_expanded_width < 300) {
+            cfg_expanded_width = 380
         }
+    }
+
+    function resetToDefaults() {
+        const d = Themes.appearanceDefaults()
+        cfg_compact_style = d.compact_style
+        cfg_compact_show_icon = d.compact_show_icon
+        cfg_compact_show_percent = d.compact_show_percent
+        cfg_compact_show_name = d.compact_show_name
+        cfg_compact_width = d.compact_width
+        cfg_compact_bar_height = d.compact_bar_height
+        cfg_compact_circle_size = d.compact_circle_size
+        cfg_expanded_style = d.expanded_style
+        cfg_expanded_meter = d.expanded_meter
+        cfg_expanded_show_resets = d.expanded_show_resets
+        cfg_expanded_show_header = d.expanded_show_header
+        cfg_expanded_show_footer = d.expanded_show_footer
+        cfg_expanded_width = d.expanded_width
+        cfg_expanded_dense = d.expanded_dense
+        cfg_use_brand_colors = d.use_brand_colors
+        cfg_show_border = d.show_border
+        cfg_card_radius = d.card_radius
+        cfg_ascii_width = d.ascii_width
+        cfg_color_mode = d.color_mode
+        cfg_palette_family = d.palette_family
+        cfg_palette_variant = d.palette_variant
+
+        // refresh combo indices
+        compactStyleBox.currentIndex = page.indexOfValue(page.styleModel, cfg_compact_style)
+        expandedStyleBox.currentIndex = page.indexOfValue(page.expandedLayoutModel, cfg_expanded_style)
+        meterBox.currentIndex = page.indexOfValue(page.styleModel, cfg_expanded_meter)
+        colorModeBox.currentIndex = page.indexOfValue(page.colorModeModel, cfg_color_mode)
+        familyBox.currentIndex = Math.max(0, Themes.familyList().indexOf(cfg_palette_family))
+        variantBox.model = page.variantModel
+        variantBox.currentIndex = Math.min(cfg_palette_variant, Math.max(0, variantBox.count - 1))
     }
 
     readonly property var styleModel: [
@@ -96,11 +130,52 @@ Item {
         { text: i18n("ASCII dashboard"), value: "ascii" }
     ]
 
+    readonly property var colorModeModel: [
+        { text: i18n("Brand colors (per provider)"), value: "brand" },
+        { text: i18n("Color palette"), value: "palette" },
+        { text: i18n("System theme highlight"), value: "theme" }
+    ]
+
+    readonly property var familyModel: {
+        const labels = {
+            pastel: i18n("Pastel"),
+            neon: i18n("Neon"),
+            earth: i18n("Earth"),
+            ocean: i18n("Ocean"),
+            sunset: i18n("Sunset"),
+            mono: i18n("Mono"),
+            vibrant: i18n("Vibrant")
+        }
+        return Themes.familyList().map(f => ({ text: labels[f] || f, value: f }))
+    }
+
+    readonly property var variantModel: {
+        const fam = cfg_palette_family || "pastel"
+        return Themes.variants(fam).map((v, i) => ({ text: v.name, value: i }))
+    }
+
+    readonly property var previewColors: Themes.colors(cfg_palette_family || "pastel", cfg_palette_variant || 0)
+
     ColumnLayout {
         id: col
         anchors.left: parent.left
         anchors.right: parent.right
         spacing: 14
+
+        // ── Reset ───────────────────────────────────────────────────
+        RowLayout {
+            Layout.fillWidth: true
+            Kirigami.Heading {
+                text: i18n("Appearance")
+                level: 2
+                Layout.fillWidth: true
+            }
+            Button {
+                text: i18n("Reset to defaults")
+                icon.name: "edit-reset"
+                onClicked: page.resetToDefaults()
+            }
+        }
 
         Kirigami.Heading {
             text: i18n("Panel widget")
@@ -109,6 +184,7 @@ Item {
 
         Label { text: i18n("Meter style"); opacity: 0.7 }
         ComboBox {
+            id: compactStyleBox
             Layout.fillWidth: true
             model: page.styleModel
             textRole: "text"
@@ -148,13 +224,6 @@ Item {
             value: cfg_compact_width
             onMoved: cfg_compact_width = Math.round(value)
         }
-        Label {
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            opacity: 0.55
-            font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-            text: i18n("Circle / text / ASCII auto-fit the panel. Changing meter style resets a sensible width; drag the slider to override.")
-        }
 
         Label { text: i18n("Bar thickness: %1 px", cfg_compact_bar_height); opacity: 0.7 }
         Slider {
@@ -181,6 +250,7 @@ Item {
 
         Label { text: i18n("Layout"); opacity: 0.7 }
         ComboBox {
+            id: expandedStyleBox
             Layout.fillWidth: true
             model: page.expandedLayoutModel
             textRole: "text"
@@ -194,6 +264,7 @@ Item {
 
         Label { text: i18n("Meter inside cards"); opacity: 0.7 }
         ComboBox {
+            id: meterBox
             Layout.fillWidth: true
             model: page.styleModel
             textRole: "text"
@@ -230,26 +301,96 @@ Item {
             value: cfg_expanded_width
             onMoved: cfg_expanded_width = Math.round(value)
         }
-        Label {
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            opacity: 0.55
-            font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-            text: i18n("Popup height always hugs content (no empty gap). Width auto-adjusts when you change layout; slider overrides after.")
-        }
 
         Kirigami.Separator { Layout.fillWidth: true }
 
+        // ── Colors ──────────────────────────────────────────────────
         Kirigami.Heading {
-            text: i18n("Look & feel")
+            text: i18n("Colors")
             level: 3
         }
 
-        CheckBox {
-            text: i18n("Use brand colors per provider")
-            checked: cfg_use_brand_colors
-            onToggled: cfg_use_brand_colors = checked
+        Label { text: i18n("Color source"); opacity: 0.7 }
+        ComboBox {
+            id: colorModeBox
+            Layout.fillWidth: true
+            model: page.colorModeModel
+            textRole: "text"
+            valueRole: "value"
+            Component.onCompleted: currentIndex = page.indexOfValue(model, cfg_color_mode || "brand")
+            onActivated: {
+                cfg_color_mode = currentValue
+                // keep legacy flag in sync
+                cfg_use_brand_colors = (currentValue === "brand")
+            }
         }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            visible: (cfg_color_mode || "brand") === "palette"
+            opacity: visible ? 1 : 0
+
+            Label { text: i18n("Palette family"); opacity: 0.7 }
+            ComboBox {
+                id: familyBox
+                Layout.fillWidth: true
+                model: page.familyModel
+                textRole: "text"
+                valueRole: "value"
+                Component.onCompleted: currentIndex = Math.max(0, Themes.familyList().indexOf(cfg_palette_family || "pastel"))
+                onActivated: {
+                    cfg_palette_family = currentValue
+                    cfg_palette_variant = 0
+                    variantBox.model = page.variantModel
+                    variantBox.currentIndex = 0
+                }
+            }
+
+            Label { text: i18n("Variant"); opacity: 0.7 }
+            ComboBox {
+                id: variantBox
+                Layout.fillWidth: true
+                model: page.variantModel
+                textRole: "text"
+                valueRole: "value"
+                Component.onCompleted: currentIndex = Math.min(cfg_palette_variant || 0, Math.max(0, count - 1))
+                onActivated: cfg_palette_variant = currentValue
+            }
+
+            Label { text: i18n("Preview"); opacity: 0.7 }
+            Row {
+                spacing: 6
+                Repeater {
+                    model: page.previewColors
+                    delegate: Rectangle {
+                        width: 28
+                        height: 28
+                        radius: 6
+                        color: modelData
+                        border.color: Qt.rgba(1, 1, 1, 0.2)
+                        border.width: 1
+                    }
+                }
+            }
+
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                opacity: 0.55
+                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+                text: i18n("Providers cycle through these colors in order (1st enabled → 1st swatch, etc.).")
+            }
+        }
+
+        Label {
+            visible: (cfg_color_mode || "brand") === "theme"
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            opacity: 0.65
+            text: i18n("Uses your Plasma/Kirigami highlight color for all meters.")
+        }
+
         CheckBox {
             text: i18n("Show borders")
             checked: cfg_show_border
@@ -272,12 +413,19 @@ Item {
             onMoved: cfg_ascii_width = Math.round(value)
         }
 
+        Button {
+            Layout.fillWidth: true
+            text: i18n("Reset all appearance to defaults")
+            icon.name: "edit-clear-all"
+            onClicked: page.resetToDefaults()
+        }
+
         Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             opacity: 0.6
             font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-            text: i18n("Tip: middle-click the panel widget to refresh. Changes apply after closing Settings.")
+            text: i18n("Tip: middle-click the panel widget to refresh. Apply/OK to save.")
         }
     }
 }
