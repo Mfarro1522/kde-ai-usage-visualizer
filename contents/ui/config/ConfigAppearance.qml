@@ -37,6 +37,46 @@ Item {
         return 0
     }
 
+    // When style changes, pick a sensible default size (user can still drag sliders after).
+    function applyCompactStyleDefaults(style) {
+        const s = (style || "bar").toLowerCase()
+        if (s === "circle") {
+            cfg_compact_width = 72
+            if (!cfg_compact_circle_size || cfg_compact_circle_size < 16)
+                cfg_compact_circle_size = 18
+            cfg_compact_show_percent = true
+        } else if (s === "text") {
+            cfg_compact_width = 90
+            cfg_compact_show_percent = false
+        } else if (s === "minimal") {
+            cfg_compact_width = 56
+            cfg_compact_show_percent = false
+        } else if (s === "blocks" || s === "ascii" || s === "hash" || s === "dots" || s === "braille") {
+            cfg_compact_width = 130
+            if (!cfg_ascii_width) cfg_ascii_width = 8
+        } else {
+            // bar
+            if (!cfg_compact_width || cfg_compact_width < 80)
+                cfg_compact_width = 120
+        }
+    }
+
+    function applyExpandedStyleDefaults(style) {
+        const s = (style || "cards").toLowerCase()
+        if (s === "ascii") {
+            cfg_expanded_width = 300
+            cfg_expanded_dense = true
+        } else if (s === "circles") {
+            cfg_expanded_width = 340
+        } else if (s === "list" || s === "dense") {
+            cfg_expanded_width = 340
+            cfg_expanded_dense = true
+        } else {
+            if (!cfg_expanded_width || cfg_expanded_width < 300)
+                cfg_expanded_width = 380
+        }
+    }
+
     readonly property var styleModel: [
         { text: i18n("Capsule bar"), value: "bar" },
         { text: i18n("Circle / ring"), value: "circle" },
@@ -74,7 +114,10 @@ Item {
             textRole: "text"
             valueRole: "value"
             Component.onCompleted: currentIndex = page.indexOfValue(model, cfg_compact_style || "bar")
-            onActivated: cfg_compact_style = currentValue
+            onActivated: {
+                cfg_compact_style = currentValue
+                page.applyCompactStyleDefaults(currentValue)
+            }
         }
 
         CheckBox {
@@ -93,12 +136,24 @@ Item {
             onToggled: cfg_compact_show_name = checked
         }
 
-        Label { text: i18n("Widget width: %1 px", cfg_compact_width); opacity: 0.7 }
+        Label {
+            text: i18n("Widget width: %1 px (bar style / manual)", cfg_compact_width)
+            opacity: 0.7
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
         Slider {
             Layout.fillWidth: true
             from: 48; to: 280; stepSize: 4
             value: cfg_compact_width
             onMoved: cfg_compact_width = Math.round(value)
+        }
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            opacity: 0.55
+            font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+            text: i18n("Circle / text / ASCII auto-fit the panel. Changing meter style resets a sensible width; drag the slider to override.")
         }
 
         Label { text: i18n("Bar thickness: %1 px", cfg_compact_bar_height); opacity: 0.7 }
@@ -131,7 +186,10 @@ Item {
             textRole: "text"
             valueRole: "value"
             Component.onCompleted: currentIndex = page.indexOfValue(model, cfg_expanded_style || "cards")
-            onActivated: cfg_expanded_style = currentValue
+            onActivated: {
+                cfg_expanded_style = currentValue
+                page.applyExpandedStyleDefaults(currentValue)
+            }
         }
 
         Label { text: i18n("Meter inside cards"); opacity: 0.7 }
@@ -168,9 +226,16 @@ Item {
         Label { text: i18n("Popup width: %1 px", cfg_expanded_width); opacity: 0.7 }
         Slider {
             Layout.fillWidth: true
-            from: 280; to: 560; stepSize: 10
+            from: 240; to: 560; stepSize: 10
             value: cfg_expanded_width
             onMoved: cfg_expanded_width = Math.round(value)
+        }
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            opacity: 0.55
+            font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+            text: i18n("Popup height always hugs content (no empty gap). Width auto-adjusts when you change layout; slider overrides after.")
         }
 
         Kirigami.Separator { Layout.fillWidth: true }

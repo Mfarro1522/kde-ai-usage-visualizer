@@ -12,11 +12,52 @@ PlasmoidItem {
     property string selectedProvider: ""
 
     readonly property var cfg: Plasmoid.configuration
-    readonly property string compactStyle: cfg.compact_style || "bar"
-    readonly property string expandedStyle: cfg.expanded_style || "cards"
+    readonly property string compactStyle: (cfg.compact_style || "bar").toLowerCase()
+    readonly property string expandedStyle: (cfg.expanded_style || "cards").toLowerCase()
     readonly property bool useBrand: cfg.use_brand_colors !== false
 
     preferredRepresentation: compactRepresentation
+
+    // ── Auto size helpers (used when style changes; manual sliders override via cfg) ──
+    function compactContentWidth() {
+        const style = compactStyle
+        const pad = 8
+        const gap = 6
+        let w = pad
+        if (cfg.compact_show_icon !== false)
+            w += 16 + gap
+        if (cfg.compact_show_name)
+            w += 52 + gap
+
+        if (style === "circle")
+            w += (cfg.compact_circle_size || 18)
+        else if (style === "text")
+            w += 58
+        else if (style === "minimal")
+            w += 26
+        else if (style === "blocks" || style === "ascii" || style === "hash"
+                 || style === "dots" || style === "braille")
+            w += Math.max(48, ((cfg.ascii_width || 8) + 2) * 8)
+        else
+            // bar: use configured width as total target
+            return Math.max(56, cfg.compact_width || 120)
+
+        if (cfg.compact_show_percent !== false && style !== "text" && style !== "minimal")
+            w += gap + 30
+        return Math.ceil(w + pad)
+    }
+
+    function expandedContentWidth() {
+        const style = expandedStyle
+        const n = Math.max(1, ProviderRegistry.enabledProviders.length)
+        if (style === "ascii")
+            return Math.max(240, 140 + ((cfg.ascii_width || 10) + 2) * 9)
+        if (style === "circles")
+            return Math.max(220, Math.min(520, n * 104 + 32))
+        if (style === "list" || style === "dense")
+            return Math.max(300, Math.min(420, cfg.expanded_width || 340))
+        return Math.max(320, cfg.expanded_width || 380)
+    }
 
     Component.onCompleted: {
         const list = ProviderRegistry.enabledProviders
@@ -51,28 +92,39 @@ PlasmoidItem {
     // ── Panel compact ────────────────────────────────────────────────
     compactRepresentation: Item {
         id: compact
-        Layout.preferredWidth: Math.max(40, cfg.compact_width || 120)
+
+        // Fit content for circle/text/ascii; bar uses slider width
+        Layout.preferredWidth: root.compactContentWidth()
+        Layout.minimumWidth: Layout.preferredWidth
+        Layout.maximumWidth: root.compactStyle === "bar"
+                             ? Math.max(Layout.preferredWidth, cfg.compact_width || 120)
+                             : Layout.preferredWidth
         Layout.preferredHeight: {
             if (root.compactStyle === "circle")
-                return Math.max(22, (cfg.compact_circle_size || 18) + 6)
-            return 28
+                return Math.max(22, (cfg.compact_circle_size || 18) + 4)
+            return 26
         }
+        Layout.minimumHeight: Layout.preferredHeight
 
         readonly property var provider: ProviderRegistry.providerByName(root.selectedProvider)
         readonly property var firstLimit: (provider && provider.limits.length > 0) ? provider.limits[0] : null
         readonly property real frac: firstLimit ? firstLimit.remainingPercent / 100 : 0
         readonly property color brand: (root.useBrand && provider) ? provider.accentColor : Kirigami.Theme.highlightColor
         readonly property string pctText: firstLimit ? (Math.round(firstLimit.remainingPercent) + "%") : "—"
+        readonly property bool meterFills: root.compactStyle === "bar"
 
         RowLayout {
+            id: compactRow
             anchors.fill: parent
-            anchors.margins: 2
+            anchors.leftMargin: 4
+            anchors.rightMargin: 4
             spacing: 6
 
             Kirigami.Icon {
                 visible: cfg.compact_show_icon !== false
                 Layout.preferredWidth: 16
                 Layout.preferredHeight: 16
+                Layout.alignment: Qt.AlignVCenter
                 source: (compact.provider && compact.provider.brandIconPath)
                         ? compact.provider.brandIconPath
                         : "preferences-system-network"
@@ -81,6 +133,7 @@ PlasmoidItem {
 
             PlasmaComponents.Label {
                 visible: !!cfg.compact_show_name
+                Layout.alignment: Qt.AlignVCenter
                 text: compact.provider ? compact.provider.name : ""
                 font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                 color: compact.brand
@@ -90,16 +143,11 @@ PlasmoidItem {
 
             UsageMeter {
                 id: compactMeter
-                Layout.fillWidth: root.compactStyle === "bar"
-                                  || root.compactStyle === "blocks"
-                                  || root.compactStyle === "hash"
-                                  || root.compactStyle === "dots"
-                                  || root.compactStyle === "braille"
-                                  || root.compactStyle === "ascii"
-                Layout.preferredWidth: root.compactStyle === "circle"
-                                       ? (cfg.compact_circle_size || 18)
-                                       : implicitWidth
+                Layout.alignment: Qt.AlignVCenter
+                Layout.fillWidth: compact.meterFills
+                Layout.preferredWidth: compact.meterFills ? 40 : implicitWidth
                 Layout.preferredHeight: implicitHeight
+                Layout.maximumWidth: compact.meterFills ? -1 : implicitWidth
                 fraction: compact.frac
                 accent: compact.brand
                 style: root.compactStyle
@@ -112,6 +160,8 @@ PlasmoidItem {
                 visible: cfg.compact_show_percent !== false
                          && root.compactStyle !== "text"
                          && root.compactStyle !== "minimal"
+                Layout.alignment: Qt.AlignVCenter
+                Layout.preferredWidth: implicitWidth
                 text: compact.pctText
                 font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                 font.weight: Font.DemiBold
@@ -148,17 +198,32 @@ PlasmoidItem {
     // ── Popup expanded ───────────────────────────────────────────────
     fullRepresentation: Item {
         id: expandedView
-        Layout.preferredWidth: Math.max(280, cfg.expanded_width || 380)
-        Layout.preferredHeight: contentColumn.implicitHeight + 32
 
-        readonly property bool dense: !!cfg.expanded_dense
-        readonly property string layoutStyle: (root.expandedStyle || "cards").toLowerCase()
+        readonly property bool dense: !!cfg.expanded_dense || layoutStyle === "dense" || layoutStyle === "list"
+        readonly property string layoutStyle: root.expandedStyle
         readonly property bool showCards: layoutStyle === "cards"
                                          || layoutStyle === "dense"
                                          || layoutStyle === "list"
                                          || layoutStyle === ""
         readonly property bool showCircles: layoutStyle === "circles"
         readonly property bool showAscii: layoutStyle === "ascii"
+        readonly property int outerPad: dense ? 10 : 14
+
+        // Width: style-aware; height: always hug content (no empty vertical space)
+        Layout.preferredWidth: root.expandedContentWidth()
+        Layout.minimumWidth: showAscii ? 220 : 280
+        Layout.preferredHeight: Math.ceil(contentColumn.implicitHeight + outerPad * 2)
+        Layout.minimumHeight: Layout.preferredHeight
+        Layout.maximumHeight: Layout.preferredHeight
+
+        // Keep height in sync when providers load / style changes
+        Connections {
+            target: contentColumn
+            function onImplicitHeightChanged() {
+                // trigger re-eval of preferredHeight binding via property bump
+                expandedView.Layout.preferredHeight = Math.ceil(contentColumn.implicitHeight + expandedView.outerPad * 2)
+            }
+        }
 
         Rectangle {
             anchors.fill: parent
@@ -176,17 +241,17 @@ PlasmoidItem {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: expandedView.dense ? 10 : 16
-            spacing: expandedView.dense ? 6 : 12
+            anchors.margins: expandedView.outerPad
+            spacing: expandedView.dense ? 6 : 10
 
             PlasmaComponents.Label {
                 visible: cfg.expanded_show_header !== false
                 text: i18n("PlanFuel")
                 font.pixelSize: Kirigami.Theme.defaultFont.pixelSize + 2
                 font.weight: Font.DemiBold
+                Layout.fillWidth: true
             }
 
-            // cards (default) / dense — empty model when hidden so nothing stacks
             Repeater {
                 model: expandedView.showCards ? ProviderRegistry.enabledProviders : []
                 delegate: ProviderCard {
@@ -194,7 +259,7 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     provider: modelData
                     isSelected: modelData && modelData.name === root.selectedProvider
-                    dense: expandedView.dense || expandedView.layoutStyle === "dense" || expandedView.layoutStyle === "list"
+                    dense: expandedView.dense
                     onSwitchTo: {
                         if (modelData)
                             root.selectedProvider = modelData.name
@@ -202,18 +267,18 @@ PlasmoidItem {
                 }
             }
 
-            // grid of circles
             Flow {
+                id: circleFlow
                 Layout.fillWidth: true
-                spacing: 12
+                Layout.preferredHeight: expandedView.showCircles ? implicitHeight : 0
+                spacing: 10
                 visible: expandedView.showCircles
-                height: expandedView.showCircles ? implicitHeight : 0
                 Repeater {
                     model: expandedView.showCircles ? ProviderRegistry.enabledProviders : []
                     delegate: Item {
                         required property var modelData
-                        width: 96
-                        height: 110
+                        width: 92
+                        height: 100
                         readonly property var lim: (modelData && modelData.limits && modelData.limits.length)
                                                    ? modelData.limits[0] : null
                         readonly property color brand: (root.useBrand && modelData) ? modelData.accentColor : Kirigami.Theme.highlightColor
@@ -223,8 +288,8 @@ PlasmoidItem {
                             spacing: 6
                             CircleMeter {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: 56
-                                height: 56
+                                width: 52
+                                height: 52
                                 lineWidth: 5
                                 fraction: lim ? lim.remainingPercent / 100 : 0
                                 accent: brand
@@ -252,10 +317,10 @@ PlasmoidItem {
                 }
             }
 
-            // pure ascii dashboard
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                Layout.preferredHeight: expandedView.showAscii ? implicitHeight : 0
+                spacing: 3
                 visible: expandedView.showAscii
                 Repeater {
                     model: expandedView.showAscii ? ProviderRegistry.enabledProviders : []
@@ -274,9 +339,9 @@ PlasmoidItem {
                             let bar = "["
                             for (let i = 0; i < cells; ++i) bar += (i < f) ? "█" : "░"
                             bar += "]"
-                            const name = (modelData.name + "          ").slice(0, 12)
+                            const name = (modelData.name + "            ").slice(0, 12)
                             const p = pct < 0 ? "  —" : ((pct < 10 ? "  " : (pct < 100 ? " " : "")) + pct + "%")
-                            return name + " " + bar + p
+                            return name + " " + bar + " " + p
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -296,7 +361,7 @@ PlasmoidItem {
 
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: 4
+                Layout.topMargin: 2
                 spacing: 8
                 visible: cfg.expanded_show_footer !== false
 
