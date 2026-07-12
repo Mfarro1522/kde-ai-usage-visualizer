@@ -7,34 +7,101 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(ECM REQUIRED NO_MODULE)
-set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+# ── Qt (required on every distro) ──────────────────────────────────────────
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Network Qml Quick Svg)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickWidgets Svg)
+# ── ECM / KDE install dirs (optional; fall back to XDG-ish paths) ──────────
+find_package(ECM QUIET NO_MODULE)
+if(ECM_FOUND)
+    set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+    include(KDEInstallDirs)
+    include(KDECMakeSettings OPTIONAL)
+endif()
 
-# Plasma 6 packages — CachyOS/Arch puts the config at /usr/lib/cmake/Plasma/
-# but no KF6-prefixed name. Use CONFIG mode to load it directly.
-find_package(Plasma CONFIG REQUIRED)
-find_package(PlasmaQuick CONFIG REQUIRED)
-find_package(KF6I18n CONFIG REQUIRED)
-find_package(KF6CoreAddons CONFIG REQUIRED)
-find_package(KF6Config CONFIG REQUIRED)
+# Plasma C++ libs are NOT required — this is a QML applet + pure Qt network plugin.
+# We only install into Plasma's plasmoid directory layout.
+if(NOT DEFINED KDE_INSTALL_DATADIR OR KDE_INSTALL_DATADIR STREQUAL "")
+    set(KDE_INSTALL_DATADIR "share")
+endif()
 
-include(KDEInstallDirs)
-include(KDECompilerSettings NO_POLICY_SCOPE)
-include(KDECMakeSettings)
+# QML module install dir — portable across Arch / Fedora / Debian / openSUSE.
+# Prefer Qt6's real import root (…/qt6/qml). KDE_INSTALL_QMLDIR is often
+# wrong for user prefixes (e.g. "lib/qml") so it is only a weak hint.
+function(planfuel_resolve_qmldir out_var)
+    # 1) Explicit override
+    if(DEFINED PLANFUEL_QMLDIR AND NOT PLANFUEL_QMLDIR STREQUAL "")
+        set(${out_var} "${PLANFUEL_QMLDIR}" PARENT_SCOPE)
+        return()
+    endif()
 
-# C++ providers + QML plugin
+    # 2) qtpaths → system Qt QML root, then rewrite to relative under prefix
+    find_program(QTPATHS NAMES qtpaths6 qtpaths)
+    if(QTPATHS)
+        execute_process(
+            COMMAND ${QTPATHS} --query QT_INSTALL_QML
+            OUTPUT_VARIABLE _qt_qml
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+        if(_qt_qml)
+            # e.g. /usr/lib/qt6/qml → lib/qt6/qml (works for any prefix)
+            if(_qt_qml MATCHES "/lib64/qt6/qml")
+                set(${out_var} "lib64/qt6/qml" PARENT_SCOPE)
+                return()
+            elseif(_qt_qml MATCHES "/lib/qt6/qml")
+                set(${out_var} "lib/qt6/qml" PARENT_SCOPE)
+                return()
+            elseif(_qt_qml MATCHES "/lib/qml")
+                # Some distros still use lib/qml for Qt6
+                set(${out_var} "lib/qml" PARENT_SCOPE)
+                return()
+            endif()
+        endif()
+    endif()
+
+    # 3) Qt6 CMake package
+    if(DEFINED QT6_INSTALL_QML AND NOT QT6_INSTALL_QML STREQUAL "")
+        if(IS_ABSOLUTE "${QT6_INSTALL_QML}")
+            if(QT6_INSTALL_QML MATCHES "/lib64/qt6/qml")
+                set(${out_var} "lib64/qt6/qml" PARENT_SCOPE)
+            elseif(QT6_INSTALL_QML MATCHES "/lib/qt6/qml")
+                set(${out_var} "lib/qt6/qml" PARENT_SCOPE)
+            else()
+                set(${out_var} "${QT6_INSTALL_QML}" PARENT_SCOPE)
+            endif()
+        else()
+            set(${out_var} "${QT6_INSTALL_QML}" PARENT_SCOPE)
+        endif()
+        return()
+    endif()
+
+    # 4) Weak KDE hint only if it already looks like a Qt6 path
+    if(DEFINED KDE_INSTALL_QMLDIR AND KDE_INSTALL_QMLDIR MATCHES "qt6")
+        set(${out_var} "${KDE_INSTALL_QMLDIR}" PARENT_SCOPE)
+        return()
+    endif()
+
+    # 5) Fallbacks
+    if(EXISTS "/usr/lib64/qt6/qml" OR EXISTS "${CMAKE_INSTALL_PREFIX}/lib64/qt6/qml")
+        set(${out_var} "lib64/qt6/qml" PARENT_SCOPE)
+    else()
+        set(${out_var} "lib/qt6/qml" PARENT_SCOPE)
+    endif()
+endfunction()
+
+planfuel_resolve_qmldir(PLANFUEL_QML_BASE)
+set(PLANFUEL_QML_INSTALL_DIR "${PLANFUEL_QML_BASE}/org/kde/cuotas")
+message(STATUS "PlanFuel QML module install dir: ${PLANFUEL_QML_INSTALL_DIR}")
+
 add_subdirectory(src)
 
-# Install plasmoid metadata + QML + assets
-install(FILES package/metadata.json
-        DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/org.kde.cuotas)
+set(PLASMOID_ID org.kde.cuotas)
+set(PLASMOID_DIR ${KDE_INSTALL_DATADIR}/plasma/plasmoids/${PLASMOID_ID})
 
+install(FILES package/metadata.json DESTINATION ${PLASMOID_DIR})
 install(DIRECTORY contents/
-        DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/org.kde.cuotas/contents
+        DESTINATION ${PLASMOID_DIR}/contents
         PATTERN "*.qmlc" EXCLUDE
         PATTERN "*.jsc" EXCLUDE)
-
 install(DIRECTORY resources/
-        DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/org.kde.cuotas/resources)
+        DESTINATION ${PLASMOID_DIR}/resources)
