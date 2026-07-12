@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import "../colorThemes.js" as Themes
 
 Item {
     id: page
@@ -35,18 +34,70 @@ Item {
     property string cfg_palette_family
     property int cfg_palette_variant
 
+    // ── Inline palettes (no JS import — Plasma config engine is picky) ──
+    readonly property var palettes: ({
+        "pastel": [
+            { name: "Pastel Bloom", colors: ["#F4A5AE", "#FFD6A5", "#FDFFB6", "#CAFFBF", "#9BF6FF", "#BDB2FF"] },
+            { name: "Pastel Dust",  colors: ["#E8B4B8", "#E6CCB2", "#DDBEA9", "#B7B7A4", "#A5A58D", "#CB997E"] },
+            { name: "Pastel Sky",   colors: ["#A2D2FF", "#BDE0FE", "#CDB4DB", "#FFC8DD", "#FFAFCC", "#B5EAD7"] },
+            { name: "Pastel Mint",  colors: ["#B5EAD7", "#C7F9CC", "#E2F0CB", "#FFDAC1", "#FFB7B2", "#A0E7E5"] }
+        ],
+        "neon": [
+            { name: "Neon Cyber",  colors: ["#FF2E63", "#08D9D6", "#EAEAEA", "#FF9A3C", "#7B2CBF", "#00F5D4"] },
+            { name: "Neon Vapor",  colors: ["#FF71CE", "#01CDFE", "#05FFA1", "#B967FF", "#FFFB96", "#FF6B6B"] },
+            { name: "Neon Acid",   colors: ["#39FF14", "#FF10F0", "#00F0FF", "#FFF01F", "#FF5F1F", "#BF00FF"] }
+        ],
+        "earth": [
+            { name: "Earth Clay",   colors: ["#BC6C25", "#DDA15E", "#FEFAE0", "#606C38", "#283618", "#A3B18A"] },
+            { name: "Earth Forest", colors: ["#2D6A4F", "#40916C", "#52B788", "#74C69D", "#95D5B2", "#1B4332"] },
+            { name: "Earth Sand",   colors: ["#CB997E", "#DDBEA9", "#FFE8D6", "#B7B7A4", "#A5A58D", "#6B705C"] }
+        ],
+        "ocean": [
+            { name: "Ocean Deep",  colors: ["#03045E", "#0077B6", "#00B4D8", "#90E0EF", "#CAF0F8", "#48CAE4"] },
+            { name: "Ocean Coral", colors: ["#05668D", "#028090", "#00A896", "#02C39A", "#F0F3BD", "#EE6C4D"] },
+            { name: "Ocean Night", colors: ["#0D1B2A", "#1B263B", "#415A77", "#778DA9", "#E0E1DD", "#4CC9F0"] }
+        ],
+        "sunset": [
+            { name: "Sunset Glow", colors: ["#FF6B35", "#F7C59F", "#EFEFD0", "#004E89", "#1A659E", "#FF9F1C"] },
+            { name: "Sunset Dusk", colors: ["#F72585", "#B5179E", "#7209B7", "#560BAD", "#480CA8", "#3A0CA3"] },
+            { name: "Sunset Warm", colors: ["#FFBA08", "#FAA307", "#F48C06", "#E85D04", "#DC2F02", "#D00000"] }
+        ],
+        "mono": [
+            { name: "Mono Cool", colors: ["#F8F9FA", "#E9ECEF", "#DEE2E6", "#ADB5BD", "#6C757D", "#343A40"] },
+            { name: "Mono Warm", colors: ["#FAF3E0", "#E8D5B7", "#C7B198", "#A67C52", "#7D5A50", "#4A3728"] },
+            { name: "Mono Ink",  colors: ["#E0E0E0", "#BDBDBD", "#9E9E9E", "#757575", "#616161", "#212121"] }
+        ],
+        "vibrant": [
+            { name: "Vibrant Pop",   colors: ["#EF476F", "#FFD166", "#06D6A0", "#118AB2", "#073B4C", "#9B5DE5"] },
+            { name: "Vibrant Retro", colors: ["#FF6B6B", "#4ECDC4", "#FFE66D", "#1A535C", "#F7FFF7", "#FF9F1C"] }
+        ]
+    })
+
+    readonly property var familyKeys: ["pastel", "neon", "earth", "ocean", "sunset", "mono", "vibrant"]
+
     function indexOfValue(model, value) {
         for (let i = 0; i < model.length; ++i)
             if (model[i].value === value) return i
         return 0
     }
 
+    function familyVariants(fam) {
+        return palettes[fam] || palettes["pastel"] || []
+    }
+
+    function previewCols() {
+        const fam = cfg_palette_family || "pastel"
+        const list = familyVariants(fam)
+        if (!list.length) return []
+        const i = Math.max(0, Math.min(list.length - 1, cfg_palette_variant | 0))
+        return list[i].colors
+    }
+
     function applyCompactStyleDefaults(style) {
         const s = (style || "bar").toLowerCase()
         if (s === "circle") {
             cfg_compact_width = 72
-            if (!cfg_compact_circle_size || cfg_compact_circle_size < 16)
-                cfg_compact_circle_size = 18
+            cfg_compact_circle_size = Math.max(cfg_compact_circle_size || 0, 18)
             cfg_compact_show_percent = true
         } else if (s === "text") {
             cfg_compact_width = 90
@@ -54,7 +105,7 @@ Item {
         } else if (s === "minimal") {
             cfg_compact_width = 56
             cfg_compact_show_percent = false
-        } else if (s === "blocks" || s === "ascii" || s === "hash" || s === "dots" || s === "braille") {
+        } else if (["blocks", "ascii", "hash", "dots", "braille"].indexOf(s) >= 0) {
             cfg_compact_width = 130
             if (!cfg_ascii_width) cfg_ascii_width = 8
         } else if (!cfg_compact_width || cfg_compact_width < 80) {
@@ -78,37 +129,34 @@ Item {
     }
 
     function resetToDefaults() {
-        const d = Themes.appearanceDefaults()
-        cfg_compact_style = d.compact_style
-        cfg_compact_show_icon = d.compact_show_icon
-        cfg_compact_show_percent = d.compact_show_percent
-        cfg_compact_show_name = d.compact_show_name
-        cfg_compact_width = d.compact_width
-        cfg_compact_bar_height = d.compact_bar_height
-        cfg_compact_circle_size = d.compact_circle_size
-        cfg_expanded_style = d.expanded_style
-        cfg_expanded_meter = d.expanded_meter
-        cfg_expanded_show_resets = d.expanded_show_resets
-        cfg_expanded_show_header = d.expanded_show_header
-        cfg_expanded_show_footer = d.expanded_show_footer
-        cfg_expanded_width = d.expanded_width
-        cfg_expanded_dense = d.expanded_dense
-        cfg_use_brand_colors = d.use_brand_colors
-        cfg_show_border = d.show_border
-        cfg_card_radius = d.card_radius
-        cfg_ascii_width = d.ascii_width
-        cfg_color_mode = d.color_mode
-        cfg_palette_family = d.palette_family
-        cfg_palette_variant = d.palette_variant
+        cfg_compact_style = "bar"
+        cfg_compact_show_icon = true
+        cfg_compact_show_percent = true
+        cfg_compact_show_name = false
+        cfg_compact_width = 120
+        cfg_compact_bar_height = 6
+        cfg_compact_circle_size = 18
+        cfg_expanded_style = "cards"
+        cfg_expanded_meter = "bar"
+        cfg_expanded_show_resets = true
+        cfg_expanded_show_header = true
+        cfg_expanded_show_footer = true
+        cfg_expanded_width = 380
+        cfg_expanded_dense = false
+        cfg_use_brand_colors = true
+        cfg_show_border = true
+        cfg_card_radius = 8
+        cfg_ascii_width = 10
+        cfg_color_mode = "brand"
+        cfg_palette_family = "pastel"
+        cfg_palette_variant = 0
 
-        // refresh combo indices
-        compactStyleBox.currentIndex = page.indexOfValue(page.styleModel, cfg_compact_style)
-        expandedStyleBox.currentIndex = page.indexOfValue(page.expandedLayoutModel, cfg_expanded_style)
-        meterBox.currentIndex = page.indexOfValue(page.styleModel, cfg_expanded_meter)
-        colorModeBox.currentIndex = page.indexOfValue(page.colorModeModel, cfg_color_mode)
-        familyBox.currentIndex = Math.max(0, Themes.familyList().indexOf(cfg_palette_family))
-        variantBox.model = page.variantModel
-        variantBox.currentIndex = Math.min(cfg_palette_variant, Math.max(0, variantBox.count - 1))
+        compactStyleBox.currentIndex = page.indexOfValue(page.styleModel, "bar")
+        expandedStyleBox.currentIndex = page.indexOfValue(page.expandedLayoutModel, "cards")
+        meterBox.currentIndex = page.indexOfValue(page.styleModel, "bar")
+        colorModeBox.currentIndex = 0
+        familyBox.currentIndex = 0
+        variantBox.currentIndex = 0
     }
 
     readonly property var styleModel: [
@@ -136,25 +184,17 @@ Item {
         { text: i18n("System theme highlight"), value: "theme" }
     ]
 
-    readonly property var familyModel: {
-        const labels = {
-            pastel: i18n("Pastel"),
-            neon: i18n("Neon"),
-            earth: i18n("Earth"),
-            ocean: i18n("Ocean"),
-            sunset: i18n("Sunset"),
-            mono: i18n("Mono"),
-            vibrant: i18n("Vibrant")
-        }
-        return Themes.familyList().map(f => ({ text: labels[f] || f, value: f }))
-    }
+    readonly property var familyModel: [
+        { text: i18n("Pastel"), value: "pastel" },
+        { text: i18n("Neon"), value: "neon" },
+        { text: i18n("Earth"), value: "earth" },
+        { text: i18n("Ocean"), value: "ocean" },
+        { text: i18n("Sunset"), value: "sunset" },
+        { text: i18n("Mono"), value: "mono" },
+        { text: i18n("Vibrant"), value: "vibrant" }
+    ]
 
-    readonly property var variantModel: {
-        const fam = cfg_palette_family || "pastel"
-        return Themes.variants(fam).map((v, i) => ({ text: v.name, value: i }))
-    }
-
-    readonly property var previewColors: Themes.colors(cfg_palette_family || "pastel", cfg_palette_variant || 0)
+    readonly property bool paletteMode: (cfg_color_mode || "brand") === "palette"
 
     ColumnLayout {
         id: col
@@ -162,7 +202,6 @@ Item {
         anchors.right: parent.right
         spacing: 14
 
-        // ── Reset ───────────────────────────────────────────────────
         RowLayout {
             Layout.fillWidth: true
             Kirigami.Heading {
@@ -177,10 +216,131 @@ Item {
             }
         }
 
+        // ── Colors first (what user asked about) ─────────────────────
         Kirigami.Heading {
-            text: i18n("Panel widget")
+            text: i18n("Colors")
             level: 3
         }
+
+        Label { text: i18n("Color source"); opacity: 0.75 }
+        ComboBox {
+            id: colorModeBox
+            Layout.fillWidth: true
+            model: page.colorModeModel
+            textRole: "text"
+            valueRole: "value"
+            Component.onCompleted: {
+                currentIndex = page.indexOfValue(model, cfg_color_mode || "brand")
+                if (!cfg_color_mode || cfg_color_mode.length === 0)
+                    cfg_color_mode = "brand"
+            }
+            onActivated: {
+                cfg_color_mode = currentValue
+                cfg_use_brand_colors = (currentValue === "brand")
+            }
+        }
+
+        // Always-visible palette block (dimmed when not selected)
+        Frame {
+            Layout.fillWidth: true
+            enabled: page.paletteMode
+            opacity: page.paletteMode ? 1.0 : 0.45
+
+            background: Rectangle {
+                color: page.paletteMode
+                       ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.08)
+                       : Qt.rgba(0.5, 0.5, 0.5, 0.08)
+                radius: 8
+                border.color: page.paletteMode ? Kirigami.Theme.highlightColor : Qt.rgba(1, 1, 1, 0.08)
+                border.width: 1
+            }
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 8
+
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: page.paletteMode
+                          ? i18n("Pick a family, then a variant.")
+                          : i18n("Select “Color palette” above to enable these options.")
+                    opacity: 0.8
+                }
+
+                Label { text: i18n("Palette family"); opacity: 0.7 }
+                ComboBox {
+                    id: familyBox
+                    Layout.fillWidth: true
+                    model: page.familyModel
+                    textRole: "text"
+                    valueRole: "value"
+                    Component.onCompleted: {
+                        const fam = cfg_palette_family || "pastel"
+                        currentIndex = page.indexOfValue(model, fam)
+                        if (!cfg_palette_family) cfg_palette_family = "pastel"
+                    }
+                    onActivated: {
+                        cfg_palette_family = currentValue
+                        cfg_palette_variant = 0
+                        variantBox.currentIndex = 0
+                    }
+                }
+
+                Label { text: i18n("Variant"); opacity: 0.7 }
+                ComboBox {
+                    id: variantBox
+                    Layout.fillWidth: true
+                    model: {
+                        const fam = cfg_palette_family || "pastel"
+                        const list = page.familyVariants(fam)
+                        const out = []
+                        for (let i = 0; i < list.length; ++i)
+                            out.push({ text: list[i].name, value: i })
+                        return out
+                    }
+                    textRole: "text"
+                    valueRole: "value"
+                    Component.onCompleted: {
+                        currentIndex = Math.min(cfg_palette_variant || 0, Math.max(0, count - 1))
+                    }
+                    onActivated: cfg_palette_variant = currentIndex
+                }
+
+                Label { text: i18n("Preview"); opacity: 0.7 }
+                Row {
+                    spacing: 6
+                    Repeater {
+                        model: page.previewCols()
+                        delegate: Rectangle {
+                            width: 32
+                            height: 32
+                            radius: 8
+                            color: modelData
+                            border.color: Qt.rgba(0, 0, 0, 0.25)
+                            border.width: 1
+                            ToolTip.visible: ma.containsMouse
+                            ToolTip.text: modelData
+                            MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true }
+                        }
+                    }
+                }
+            }
+        }
+
+        Label {
+            visible: (cfg_color_mode || "brand") === "theme"
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            opacity: 0.7
+            text: i18n("All meters use your Plasma highlight color.")
+        }
+
+        Kirigami.Separator { Layout.fillWidth: true }
+
+        // ── Panel ────────────────────────────────────────────────────
+        Kirigami.Heading { text: i18n("Panel widget"); level: 3 }
 
         Label { text: i18n("Meter style"); opacity: 0.7 }
         ComboBox {
@@ -212,12 +372,7 @@ Item {
             onToggled: cfg_compact_show_name = checked
         }
 
-        Label {
-            text: i18n("Widget width: %1 px (bar style / manual)", cfg_compact_width)
-            opacity: 0.7
-            wrapMode: Text.WordWrap
-            Layout.fillWidth: true
-        }
+        Label { text: i18n("Widget width: %1 px", cfg_compact_width); opacity: 0.7 }
         Slider {
             Layout.fillWidth: true
             from: 48; to: 280; stepSize: 4
@@ -243,10 +398,7 @@ Item {
 
         Kirigami.Separator { Layout.fillWidth: true }
 
-        Kirigami.Heading {
-            text: i18n("Popup (on click)")
-            level: 3
-        }
+        Kirigami.Heading { text: i18n("Popup (on click)"); level: 3 }
 
         Label { text: i18n("Layout"); opacity: 0.7 }
         ComboBox {
@@ -304,93 +456,6 @@ Item {
 
         Kirigami.Separator { Layout.fillWidth: true }
 
-        // ── Colors ──────────────────────────────────────────────────
-        Kirigami.Heading {
-            text: i18n("Colors")
-            level: 3
-        }
-
-        Label { text: i18n("Color source"); opacity: 0.7 }
-        ComboBox {
-            id: colorModeBox
-            Layout.fillWidth: true
-            model: page.colorModeModel
-            textRole: "text"
-            valueRole: "value"
-            Component.onCompleted: currentIndex = page.indexOfValue(model, cfg_color_mode || "brand")
-            onActivated: {
-                cfg_color_mode = currentValue
-                // keep legacy flag in sync
-                cfg_use_brand_colors = (currentValue === "brand")
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 8
-            visible: (cfg_color_mode || "brand") === "palette"
-            opacity: visible ? 1 : 0
-
-            Label { text: i18n("Palette family"); opacity: 0.7 }
-            ComboBox {
-                id: familyBox
-                Layout.fillWidth: true
-                model: page.familyModel
-                textRole: "text"
-                valueRole: "value"
-                Component.onCompleted: currentIndex = Math.max(0, Themes.familyList().indexOf(cfg_palette_family || "pastel"))
-                onActivated: {
-                    cfg_palette_family = currentValue
-                    cfg_palette_variant = 0
-                    variantBox.model = page.variantModel
-                    variantBox.currentIndex = 0
-                }
-            }
-
-            Label { text: i18n("Variant"); opacity: 0.7 }
-            ComboBox {
-                id: variantBox
-                Layout.fillWidth: true
-                model: page.variantModel
-                textRole: "text"
-                valueRole: "value"
-                Component.onCompleted: currentIndex = Math.min(cfg_palette_variant || 0, Math.max(0, count - 1))
-                onActivated: cfg_palette_variant = currentValue
-            }
-
-            Label { text: i18n("Preview"); opacity: 0.7 }
-            Row {
-                spacing: 6
-                Repeater {
-                    model: page.previewColors
-                    delegate: Rectangle {
-                        width: 28
-                        height: 28
-                        radius: 6
-                        color: modelData
-                        border.color: Qt.rgba(1, 1, 1, 0.2)
-                        border.width: 1
-                    }
-                }
-            }
-
-            Label {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                opacity: 0.55
-                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-                text: i18n("Providers cycle through these colors in order (1st enabled → 1st swatch, etc.).")
-            }
-        }
-
-        Label {
-            visible: (cfg_color_mode || "brand") === "theme"
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            opacity: 0.65
-            text: i18n("Uses your Plasma/Kirigami highlight color for all meters.")
-        }
-
         CheckBox {
             text: i18n("Show borders")
             checked: cfg_show_border
@@ -418,14 +483,6 @@ Item {
             text: i18n("Reset all appearance to defaults")
             icon.name: "edit-clear-all"
             onClicked: page.resetToDefaults()
-        }
-
-        Label {
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            opacity: 0.6
-            font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-            text: i18n("Tip: middle-click the panel widget to refresh. Apply/OK to save.")
         }
     }
 }
