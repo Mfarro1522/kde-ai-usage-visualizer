@@ -1,6 +1,13 @@
-# PlanFuel — Roadmap: más providers
+# KDE AI Usage Visualizer — roadmap
 
-Plan para agregar **Claude**, **Codex**, **Antigravity** y **OpenCode** a PlanFuel.
+Many providers are already in-tree. Open work is tracked as GitHub issues for PRs:
+
+- [#1 OpenCode reliable quota](https://github.com/Mfarro1522/kde-ai-usage-visualizer/issues/1)
+- [#2 Simpler one-command installer](https://github.com/Mfarro1522/kde-ai-usage-visualizer/issues/2)
+
+---
+
+## Historical notes: Claude / Codex / Antigravity / OpenCode
 
 Referencias:
 - [steipete/CodexBar](https://github.com/steipete/CodexBar) — macOS, 17k stars, docs por provider
