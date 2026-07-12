@@ -93,7 +93,7 @@ Item {
             onToggled: cfg_compact_show_name = checked
         }
 
-        Label { text: i18n("Widget width: %1 px").arg(cfg_compact_width); opacity: 0.7 }
+        Label { text: i18n("Widget width: %1 px", cfg_compact_width); opacity: 0.7 }
         Slider {
             Layout.fillWidth: true
             from: 48; to: 280; stepSize: 4
@@ -101,7 +101,7 @@ Item {
             onMoved: cfg_compact_width = Math.round(value)
         }
 
-        Label { text: i18n("Bar thickness: %1 px").arg(cfg_compact_bar_height); opacity: 0.7 }
+        Label { text: i18n("Bar thickness: %1 px", cfg_compact_bar_height); opacity: 0.7 }
         Slider {
             Layout.fillWidth: true
             from: 3; to: 14; stepSize: 1
@@ -109,7 +109,7 @@ Item {
             onMoved: cfg_compact_bar_height = Math.round(value)
         }
 
-        Label { text: i18n("Circle size: %1 px").arg(cfg_compact_circle_size); opacity: 0.7 }
+        Label { text: i18n("Circle size: %1 px", cfg_compact_circle_size); opacity: 0.7 }
         Slider {
             Layout.fillWidth: true
             from: 12; to: 36; stepSize: 1
@@ -165,7 +165,7 @@ Item {
             onToggled: cfg_expanded_dense = checked
         }
 
-        Label { text: i18n("Popup width: %1 px").arg(cfg_expanded_width); opacity: 0.7 }
+        Label { text: i18n("Popup width: %1 px", cfg_expanded_width); opacity: 0.7 }
         Slider {
             Layout.fillWidth: true
             from: 280; to: 560; stepSize: 10
@@ -191,7 +191,7 @@ Item {
             onToggled: cfg_show_border = checked
         }
 
-        Label { text: i18n("Corner radius: %1").arg(cfg_card_radius); opacity: 0.7 }
+        Label { text: i18n("Corner radius: %1", cfg_card_radius); opacity: 0.7 }
         Slider {
             Layout.fillWidth: true
             from: 0; to: 20; stepSize: 1
@@ -199,7 +199,7 @@ Item {
             onMoved: cfg_card_radius = Math.round(value)
         }
 
-        Label { text: i18n("ASCII meter width: %1 cells").arg(cfg_ascii_width); opacity: 0.7 }
+        Label { text: i18n("ASCII meter width: %1 cells", cfg_ascii_width); opacity: 0.7 }
         Slider {
             Layout.fillWidth: true
             from: 6; to: 24; stepSize: 1

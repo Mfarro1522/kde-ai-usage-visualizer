@@ -180,12 +180,15 @@ PlasmoidItem {
                 font.weight: Font.DemiBold
             }
 
-            // cards (default) / dense cards
+            readonly property bool showCards: layoutStyle === "cards"
+                                              || layoutStyle === "dense"
+                                              || layoutStyle === "list"
+            readonly property bool showCircles: layoutStyle === "circles"
+            readonly property bool showAscii: layoutStyle === "ascii"
+
+            // cards (default) / dense — empty model when hidden so nothing stacks
             Repeater {
-                model: ProviderRegistry.enabledProviders
-                visible: expandedView.layoutStyle === "cards"
-                         || expandedView.layoutStyle === "dense"
-                         || expandedView.layoutStyle === "list"
+                model: expandedView.showCards ? ProviderRegistry.enabledProviders : []
                 delegate: ProviderCard {
                     required property var modelData
                     Layout.fillWidth: true
@@ -203,9 +206,10 @@ PlasmoidItem {
             Flow {
                 Layout.fillWidth: true
                 spacing: 12
-                visible: expandedView.layoutStyle === "circles"
+                visible: expandedView.showCircles
+                height: expandedView.showCircles ? implicitHeight : 0
                 Repeater {
-                    model: ProviderRegistry.enabledProviders
+                    model: expandedView.showCircles ? ProviderRegistry.enabledProviders : []
                     delegate: Item {
                         required property var modelData
                         width: 96
@@ -252,9 +256,9 @@ PlasmoidItem {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 4
-                visible: expandedView.layoutStyle === "ascii"
+                visible: expandedView.showAscii
                 Repeater {
-                    model: ProviderRegistry.enabledProviders
+                    model: expandedView.showAscii ? ProviderRegistry.enabledProviders : []
                     delegate: PlasmaComponents.Label {
                         required property var modelData
                         Layout.fillWidth: true
