@@ -152,7 +152,13 @@ PlasmoidItem {
         Layout.preferredHeight: contentColumn.implicitHeight + 32
 
         readonly property bool dense: !!cfg.expanded_dense
-        readonly property string layoutStyle: root.expandedStyle
+        readonly property string layoutStyle: (root.expandedStyle || "cards").toLowerCase()
+        readonly property bool showCards: layoutStyle === "cards"
+                                         || layoutStyle === "dense"
+                                         || layoutStyle === "list"
+                                         || layoutStyle === ""
+        readonly property bool showCircles: layoutStyle === "circles"
+        readonly property bool showAscii: layoutStyle === "ascii"
 
         Rectangle {
             anchors.fill: parent
@@ -179,12 +185,6 @@ PlasmoidItem {
                 font.pixelSize: Kirigami.Theme.defaultFont.pixelSize + 2
                 font.weight: Font.DemiBold
             }
-
-            readonly property bool showCards: layoutStyle === "cards"
-                                              || layoutStyle === "dense"
-                                              || layoutStyle === "list"
-            readonly property bool showCircles: layoutStyle === "circles"
-            readonly property bool showAscii: layoutStyle === "ascii"
 
             // cards (default) / dense — empty model when hidden so nothing stacks
             Repeater {
