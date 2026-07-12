@@ -3,8 +3,9 @@
 #include "provider.h"
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QJsonObject>
 
-/// Antigravity — local language_server probe (no external auth).
+/// Antigravity — local language_server / `agy` probe (no external auth).
 class AntigravityProvider : public Provider {
     Q_OBJECT
 public:
@@ -12,7 +13,7 @@ public:
 
     void refresh() override;
     void recheckAvailability() override;
-    QString authHint() const override { return QStringLiteral("Reads local Antigravity language server"); }
+    QString authHint() const override { return QStringLiteral("Local `agy` / Antigravity language server"); }
 
 private:
     struct ProcessInfo {
@@ -25,7 +26,13 @@ private:
     void detectProcess();
     void findPorts(const ProcessInfo &info);
     void probePorts(const QList<int> &ports, const ProcessInfo &info);
-    void fetchUserStatus(int port, const QString &token);
+    void tryPorts(const QList<int> &ports, int index, const QString &token);
+    void fetchQuota(int port, const QString &token, const QList<int> &ports, int index);
+    void fetchUserStatusFallback(int port, const QString &token,
+                                 const QList<int> &ports, int index,
+                                 const QJsonObject &meta);
+    bool applyQuotaSummary(const QJsonObject &root);
+    bool applyUserStatus(const QJsonObject &root);
     void fail(const QString &msg);
     ProcessInfo parseProcessLine(const QString &line);
     QList<int> parseLsofOutput(const QString &output);

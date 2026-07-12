@@ -16,6 +16,20 @@ static const QString kUserStatusPath =
 static const QString kQuotaSummaryPath =
     QStringLiteral("/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary");
 
+static bool looksLikeAgyLine(const QString &line) {
+    const QString l = line.trimmed();
+    if (l.isEmpty()) return false;
+    // Bare CLI: "1234 agy" or ".../agy"
+    if (l.contains(QRegularExpression(QStringLiteral(R"((^|[\s/])agy(\s|$))"))))
+        return true;
+    // Language server / app markers
+    if (l.contains(QLatin1String("antigravity"), Qt::CaseInsensitive)
+        && (l.contains(QLatin1String("language_server"))
+            || l.contains(QLatin1String("language-server"))))
+        return true;
+    return false;
+}
+
 AntigravityProvider::AntigravityProvider(QObject *parent)
     : Provider(QStringLiteral("Antigravity"), parent)
 {
@@ -24,21 +38,23 @@ AntigravityProvider::AntigravityProvider(QObject *parent)
 }
 
 void AntigravityProvider::recheckAvailability() {
-    // Best-effort: look for language_server process with antigravity marker
     QProcess ps;
     ps.start(QStringLiteral("ps"), {QStringLiteral("-ax"), QStringLiteral("-o"), QStringLiteral("pid=,command=")});
     ps.waitForFinished(2000);
     const QString out = QString::fromUtf8(ps.readAllStandardOutput());
-    const bool found = out.contains(QLatin1String("antigravity"), Qt::CaseInsensitive)
-                    && (out.contains(QLatin1String("language_server"))
-                        || out.contains(QLatin1String("language-server"))
-                        || out.contains(QLatin1String("agy")));
+    bool found = false;
+    for (const QString &line : out.split(QLatin1Char('\n'))) {
+        if (looksLikeAgyLine(line)) {
+            found = true;
+            break;
+        }
+    }
     setAvailable(found);
     if (!found) {
         setState(ProviderState::Unavailable);
         setStatusMessage(QStringLiteral("Start Antigravity app or `agy` CLI"));
-    } else {
-        setStatusMessage(QStringLiteral("Language server detected"));
+    } else if (state() == ProviderState::Unavailable) {
+        setStatusMessage(QStringLiteral("`agy` detected — refresh to load quota"));
     }
 }
 
@@ -61,27 +77,30 @@ void AntigravityProvider::detectProcess() {
         const QString output = QString::fromUtf8(process->readAllStandardOutput());
         ProcessInfo foundInfo;
         bool found = false;
+        // Prefer language_server with CSRF; fall back to bare `agy`
+        ProcessInfo agyOnly;
         for (const QString &line : output.split(QLatin1Char('\n'))) {
-            if (!line.contains(QLatin1String("antigravity"), Qt::CaseInsensitive))
+            if (!looksLikeAgyLine(line))
                 continue;
-            if (!line.contains(QLatin1String("language_server"))
-                && !line.contains(QLatin1String("language-server"))
-                && !line.contains(QLatin1String("agy")))
-                continue;
-            foundInfo = parseProcessLine(line);
-            if (foundInfo.pid > 0) {
-                found = true;
-                if (!foundInfo.csrfToken.isEmpty())
-                    break;
+            ProcessInfo info = parseProcessLine(line);
+            if (info.pid <= 0) continue;
+            found = true;
+            if (!info.csrfToken.isEmpty()) {
+                foundInfo = info;
+                break;
             }
+            if (agyOnly.pid == 0)
+                agyOnly = info;
         }
-        if (found) {
-            setAvailable(true);
-            findPorts(foundInfo);
-        } else {
-            fail(QStringLiteral("Antigravity language server not running"));
+        if (!found) {
+            fail(QStringLiteral("Antigravity / agy not running"));
             setState(ProviderState::Unavailable);
+            return;
         }
+        if (foundInfo.pid == 0)
+            foundInfo = agyOnly;
+        setAvailable(true);
+        findPorts(foundInfo);
     });
     process->start(QStringLiteral("ps"),
                    {QStringLiteral("-ax"), QStringLiteral("-o"), QStringLiteral("pid=,command=")});
@@ -91,7 +110,11 @@ AntigravityProvider::ProcessInfo AntigravityProvider::parseProcessLine(const QSt
     ProcessInfo info;
     QString trimmed = line.trimmed();
     int spaceIdx = trimmed.indexOf(QLatin1Char(' '));
-    if (spaceIdx < 0) return info;
+    if (spaceIdx < 0) {
+        // just pid?
+        info.pid = trimmed.toInt();
+        return info;
+    }
     info.pid = trimmed.left(spaceIdx).toInt();
     info.commandLine = trimmed.mid(spaceIdx + 1);
 
@@ -115,7 +138,7 @@ void AntigravityProvider::findPorts(const ProcessInfo &info) {
             probePorts({info.extensionPort}, info);
             return;
         }
-        fail(QStringLiteral("lsof not found and no extension port"));
+        fail(QStringLiteral("lsof not found — install it to probe agy ports"));
         return;
     }
 
@@ -127,7 +150,7 @@ void AntigravityProvider::findPorts(const ProcessInfo &info) {
         if (ports.isEmpty() && info.extensionPort > 0)
             ports << info.extensionPort;
         if (ports.isEmpty()) {
-            fail(QStringLiteral("No listening ports for Antigravity"));
+            fail(QStringLiteral("No listening ports for agy"));
             return;
         }
         probePorts(ports, info);
@@ -153,17 +176,20 @@ QList<int> AntigravityProvider::parseLsofOutput(const QString &output) {
 }
 
 void AntigravityProvider::probePorts(const QList<int> &ports, const ProcessInfo &info) {
-    // Prefer last (often the HTTPS connect port)
-    int target = ports.isEmpty() ? 0 : ports.last();
-    if (target <= 0) {
-        fail(QStringLiteral("No port to probe"));
-        return;
-    }
-    fetchUserStatus(target, info.csrfToken);
+    // Try all ports until one returns quota (agy often has 2 listeners)
+    tryPorts(ports, 0, info.csrfToken);
 }
 
-void AntigravityProvider::fetchUserStatus(int port, const QString &token) {
-    // Prefer quota summary, fall back handled in reply
+void AntigravityProvider::tryPorts(const QList<int> &ports, int index, const QString &token) {
+    if (index >= ports.size()) {
+        fail(QStringLiteral("No Antigravity port answered with quota"));
+        return;
+    }
+    fetchQuota(ports.at(index), token, ports, index);
+}
+
+void AntigravityProvider::fetchQuota(int port, const QString &token,
+                                    const QList<int> &ports, int index) {
     QUrl url;
     url.setScheme(QStringLiteral("https"));
     url.setHost(QStringLiteral("127.0.0.1"));
@@ -184,116 +210,142 @@ void AntigravityProvider::fetchUserStatus(int port, const QString &token) {
                      {QStringLiteral("extensionName"), QStringLiteral("antigravity")},
                      {QStringLiteral("ideVersion"), QStringLiteral("unknown")},
                      {QStringLiteral("locale"), QStringLiteral("en")}};
-    QJsonObject body{{QStringLiteral("metadata"), meta}};
+    QByteArray body = QJsonDocument(QJsonObject{{QStringLiteral("metadata"), meta}}).toJson();
 
-    QNetworkReply *reply = m_nam.post(req, QJsonDocument(body).toJson());
-    connect(reply, &QNetworkReply::finished, this, [this, reply, port, token]() {
+    QNetworkReply *reply = m_nam.post(req, body);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, port, token, ports, index, meta]() {
         reply->deleteLater();
         if (reply->error() != QNetworkReply::NoError) {
-            // Fallback GetUserStatus
-            QUrl url2;
-            url2.setScheme(QStringLiteral("https"));
-            url2.setHost(QStringLiteral("127.0.0.1"));
-            url2.setPort(port);
-            url2.setPath(kUserStatusPath);
-            QNetworkRequest req2(url2);
-            req2.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-            if (!token.isEmpty())
-                req2.setRawHeader("X-Codeium-Csrf-Token", token.toUtf8());
-            req2.setRawHeader("Connect-Protocol-Version", "1");
-            QSslConfiguration ssl = QSslConfiguration::defaultConfiguration();
-            ssl.setPeerVerifyMode(QSslSocket::VerifyNone);
-            req2.setSslConfiguration(ssl);
-            QJsonObject meta{{QStringLiteral("ideName"), QStringLiteral("antigravity")},
-                             {QStringLiteral("extensionName"), QStringLiteral("antigravity")},
-                             {QStringLiteral("ideVersion"), QStringLiteral("unknown")},
-                             {QStringLiteral("locale"), QStringLiteral("en")}};
-            QNetworkReply *r2 = m_nam.post(req2, QJsonDocument(QJsonObject{{QStringLiteral("metadata"), meta}}).toJson());
-            connect(r2, &QNetworkReply::finished, this, [this, r2]() {
-                r2->deleteLater();
-                m_fetching = false;
-                if (r2->error() != QNetworkReply::NoError) {
-                    fail(QStringLiteral("Local API error: ") + r2->errorString());
-                    return;
-                }
-                QJsonObject root = QJsonDocument::fromJson(r2->readAll()).object();
-                QJsonObject userStatus = root.value(QStringLiteral("userStatus")).toObject();
-                QJsonArray configs = userStatus.value(QStringLiteral("cascadeModelConfigData")).toObject()
-                                         .value(QStringLiteral("clientModelConfigs")).toArray();
-                UsageSnapshot snap;
-                snap.timestamp = QDateTime::currentDateTime();
-                for (const QJsonValue &v : configs) {
-                    QJsonObject c = v.toObject();
-                    QJsonObject q = c.value(QStringLiteral("quotaInfo")).toObject();
-                    if (!q.contains(QStringLiteral("remainingFraction"))) continue;
-                    UsageLimit lim;
-                    lim.label = c.value(QStringLiteral("label")).toString(QStringLiteral("Model"));
-                    lim.total = 100.0;
-                    lim.unit = QStringLiteral("%");
-                    lim.used = (1.0 - q.value(QStringLiteral("remainingFraction")).toDouble()) * 100.0;
-                    lim.resetDescription = formatResetFromIso(q.value(QStringLiteral("resetTime")).toString());
-                    snap.limits.append(lim);
-                }
-                // Prefer a short curated set
-                QList<UsageLimit> curated;
-                auto pick = [&](const QString &needle, const QString &label) {
-                    for (const auto &l : snap.limits) {
-                        if (l.label.contains(needle, Qt::CaseInsensitive)) {
-                            UsageLimit c = l;
-                            c.label = label;
-                            curated.append(c);
-                            return;
-                        }
-                    }
-                };
-                pick(QStringLiteral("claude"), QStringLiteral("Claude"));
-                pick(QStringLiteral("pro"), QStringLiteral("Pro"));
-                pick(QStringLiteral("flash"), QStringLiteral("Flash"));
-                if (!curated.isEmpty())
-                    snap.limits = curated;
-                if (snap.limits.isEmpty()) {
-                    fail(QStringLiteral("No quota in Antigravity response"));
-                    return;
-                }
-                setSnapshot(snap);
-            });
+            // try GetUserStatus on same port, then next port
+            fetchUserStatusFallback(port, token, ports, index, meta);
             return;
         }
+        if (applyQuotaSummary(QJsonDocument::fromJson(reply->readAll()).object())) {
+            m_fetching = false;
+            return;
+        }
+        fetchUserStatusFallback(port, token, ports, index, meta);
+    });
+}
 
-        m_fetching = false;
-        QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
-        // RetrieveUserQuotaSummary shape: response.groups[].buckets[]
-        QJsonObject response = root.value(QStringLiteral("response")).toObject();
-        if (response.isEmpty())
-            response = root;
-        QJsonArray groups = response.value(QStringLiteral("groups")).toArray();
-        UsageSnapshot snap;
-        snap.timestamp = QDateTime::currentDateTime();
-        for (const QJsonValue &gv : groups) {
-            QJsonObject g = gv.toObject();
-            QString gName = g.value(QStringLiteral("displayName")).toString();
-            for (const QJsonValue &bv : g.value(QStringLiteral("buckets")).toArray()) {
-                QJsonObject b = bv.toObject();
-                UsageLimit lim;
-                lim.label = b.value(QStringLiteral("displayName")).toString(
-                    gName + QStringLiteral(" ") + b.value(QStringLiteral("bucketId")).toString());
-                lim.total = 100.0;
-                lim.unit = QStringLiteral("%");
-                double rem = b.value(QStringLiteral("remaining")).toObject()
-                                 .value(QStringLiteral("remainingFraction")).toDouble(-1);
-                if (rem < 0)
-                    rem = b.value(QStringLiteral("remainingFraction")).toDouble(0);
-                lim.used = (1.0 - rem) * 100.0;
+void AntigravityProvider::fetchUserStatusFallback(int port, const QString &token,
+                                                  const QList<int> &ports, int index,
+                                                  const QJsonObject &meta) {
+    QUrl url;
+    url.setScheme(QStringLiteral("https"));
+    url.setHost(QStringLiteral("127.0.0.1"));
+    url.setPort(port);
+    url.setPath(kUserStatusPath);
+
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+    if (!token.isEmpty())
+        req.setRawHeader("X-Codeium-Csrf-Token", token.toUtf8());
+    req.setRawHeader("Connect-Protocol-Version", "1");
+    QSslConfiguration ssl = QSslConfiguration::defaultConfiguration();
+    ssl.setPeerVerifyMode(QSslSocket::VerifyNone);
+    req.setSslConfiguration(ssl);
+
+    QNetworkReply *r2 = m_nam.post(req, QJsonDocument(QJsonObject{{QStringLiteral("metadata"), meta}}).toJson());
+    connect(r2, &QNetworkReply::finished, this, [this, r2, ports, index, token]() {
+        r2->deleteLater();
+        if (r2->error() == QNetworkReply::NoError
+            && applyUserStatus(QJsonDocument::fromJson(r2->readAll()).object())) {
+            m_fetching = false;
+            return;
+        }
+        // next port
+        tryPorts(ports, index + 1, token);
+    });
+}
+
+bool AntigravityProvider::applyQuotaSummary(const QJsonObject &root) {
+    QJsonObject response = root.value(QStringLiteral("response")).toObject();
+    if (response.isEmpty())
+        response = root;
+    QJsonArray groups = response.value(QStringLiteral("groups")).toArray();
+    if (groups.isEmpty())
+        return false;
+
+    UsageSnapshot snap;
+    snap.timestamp = QDateTime::currentDateTime();
+    for (const QJsonValue &gv : groups) {
+        QJsonObject g = gv.toObject();
+        QString gName = g.value(QStringLiteral("displayName")).toString();
+        // Shorten group names for UI
+        if (gName.contains(QLatin1String("Gemini"), Qt::CaseInsensitive))
+            gName = QStringLiteral("Gemini");
+        else if (gName.contains(QLatin1String("Claude"), Qt::CaseInsensitive)
+                 || gName.contains(QLatin1String("GPT"), Qt::CaseInsensitive))
+            gName = QStringLiteral("Claude+GPT");
+
+        for (const QJsonValue &bv : g.value(QStringLiteral("buckets")).toArray()) {
+            QJsonObject b = bv.toObject();
+            UsageLimit lim;
+            QString bucket = b.value(QStringLiteral("displayName")).toString(
+                b.value(QStringLiteral("bucketId")).toString());
+            lim.label = gName + QStringLiteral(" · ") + bucket;
+            lim.total = 100.0;
+            lim.unit = QStringLiteral("%");
+            double rem = b.value(QStringLiteral("remainingFraction")).toDouble(-1);
+            if (rem < 0)
+                rem = b.value(QStringLiteral("remaining")).toObject()
+                          .value(QStringLiteral("remainingFraction")).toDouble(0);
+            lim.used = (1.0 - rem) * 100.0;
+            lim.resetDescription = formatResetFromIso(b.value(QStringLiteral("resetTime")).toString());
+            if (lim.resetDescription.isEmpty())
                 lim.resetDescription = b.value(QStringLiteral("description")).toString();
-                snap.limits.append(lim);
+            snap.limits.append(lim);
+        }
+    }
+    if (snap.limits.isEmpty())
+        return false;
+    setSnapshot(snap);
+    return true;
+}
+
+bool AntigravityProvider::applyUserStatus(const QJsonObject &root) {
+    QJsonObject userStatus = root.value(QStringLiteral("userStatus")).toObject();
+    QJsonArray configs = userStatus.value(QStringLiteral("cascadeModelConfigData")).toObject()
+                             .value(QStringLiteral("clientModelConfigs")).toArray();
+    if (configs.isEmpty())
+        return false;
+
+    UsageSnapshot snap;
+    snap.timestamp = QDateTime::currentDateTime();
+    for (const QJsonValue &v : configs) {
+        QJsonObject c = v.toObject();
+        QJsonObject q = c.value(QStringLiteral("quotaInfo")).toObject();
+        if (!q.contains(QStringLiteral("remainingFraction"))) continue;
+        UsageLimit lim;
+        lim.label = c.value(QStringLiteral("label")).toString(QStringLiteral("Model"));
+        lim.total = 100.0;
+        lim.unit = QStringLiteral("%");
+        lim.used = (1.0 - q.value(QStringLiteral("remainingFraction")).toDouble()) * 100.0;
+        lim.resetDescription = formatResetFromIso(q.value(QStringLiteral("resetTime")).toString());
+        snap.limits.append(lim);
+    }
+    if (snap.limits.isEmpty())
+        return false;
+
+    QList<UsageLimit> curated;
+    auto pick = [&](const QString &needle, const QString &label) {
+        for (const auto &l : snap.limits) {
+            if (l.label.contains(needle, Qt::CaseInsensitive)) {
+                UsageLimit c = l;
+                c.label = label;
+                curated.append(c);
+                return;
             }
         }
-        if (snap.limits.isEmpty()) {
-            fail(QStringLiteral("Empty quota summary"));
-            return;
-        }
-        setSnapshot(snap);
-    });
+    };
+    pick(QStringLiteral("claude"), QStringLiteral("Claude"));
+    pick(QStringLiteral("pro"), QStringLiteral("Pro"));
+    pick(QStringLiteral("flash"), QStringLiteral("Flash"));
+    if (!curated.isEmpty())
+        snap.limits = curated;
+    setSnapshot(snap);
+    return true;
 }
 
 void AntigravityProvider::fail(const QString &msg) {

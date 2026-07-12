@@ -79,6 +79,10 @@ Provider *ProviderRegistry::providerByName(const QString &name) const {
 }
 
 void ProviderRegistry::refreshAll() {
+    // Settings dialog is a separate process — re-read enable flags from disk.
+    for (auto *p : m_providers)
+        p->reloadEnabledFromSettings();
+    emit providersChanged();
     for (auto *p : m_providers) {
         if (p->isEnabled())
             p->refresh();
@@ -86,8 +90,16 @@ void ProviderRegistry::refreshAll() {
 }
 
 void ProviderRegistry::recheckAll() {
-    for (auto *p : m_providers)
+    for (auto *p : m_providers) {
+        p->reloadEnabledFromSettings();
         p->recheckAvailability();
+    }
+    emit providersChanged();
+}
+
+void ProviderRegistry::syncEnabledFromSettings() {
+    for (auto *p : m_providers)
+        p->reloadEnabledFromSettings();
     emit providersChanged();
 }
 

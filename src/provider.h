@@ -81,6 +81,8 @@ public:
 
     bool isEnabled() const { return m_enabled; }
     void setEnabled(bool on);
+    /// Re-read enable flag from QSettings (Settings dialog is another process).
+    void reloadEnabledFromSettings();
 
     /// True if credentials/CLI/process look usable right now (may still fail to fetch).
     bool isAvailable() const { return m_available; }

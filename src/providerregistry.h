@@ -23,6 +23,8 @@ public:
     Q_INVOKABLE Provider *providerByName(const QString &name) const;
     Q_INVOKABLE void refreshAll();
     Q_INVOKABLE void recheckAll();
+    /// Lightweight: re-read enable flags from QSettings only.
+    Q_INVOKABLE void syncEnabledFromSettings();
 
     Q_INVOKABLE QString apiKey(const QString &provider) const;
     Q_INVOKABLE void setApiKey(const QString &provider, const QString &key);

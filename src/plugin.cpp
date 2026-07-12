@@ -24,11 +24,15 @@ public:
         qmlRegisterUncreatableType<Provider>(uri, 1, 0, "Provider",
             QStringLiteral("Provider instances come from ProviderRegistry.providers"));
 
+        // One registry per process (plasmoid engine). Settings is another process
+        // and syncs only via QSettings — providers reload enable flags from disk.
         qmlRegisterSingletonType<ProviderRegistry>(uri, 1, 0, "ProviderRegistry",
             [](QQmlEngine *engine, QJSEngine *) -> QObject * {
-                auto *reg = new ProviderRegistry();
-                engine->setObjectOwnership(reg, QQmlEngine::CppOwnership);
-                return reg;
+                static ProviderRegistry *shared = nullptr;
+                if (!shared)
+                    shared = new ProviderRegistry();
+                engine->setObjectOwnership(shared, QQmlEngine::CppOwnership);
+                return shared;
             });
     }
 };

@@ -67,7 +67,16 @@ QList<UsageLimit> Provider::limits() const {
 }
 
 void Provider::setEnabled(bool on) {
-    if (m_enabled == on) return;
+    if (m_enabled == on) {
+        // Still persist so other processes see it
+        QString slug = m_name.toLower();
+        slug.replace(QLatin1Char('.'), QLatin1String());
+        slug.replace(QLatin1Char(' '), QLatin1String("_"));
+        QSettings s(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
+        s.setValue(QStringLiteral("provider_enabled_%1").arg(slug), on);
+        s.sync();
+        return;
+    }
     m_enabled = on;
     QString slug = m_name.toLower();
     slug.replace(QLatin1Char('.'), QLatin1String());
@@ -75,6 +84,24 @@ void Provider::setEnabled(bool on) {
     QSettings s(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
     s.setValue(QStringLiteral("provider_enabled_%1").arg(slug), on);
     s.sync();
+    emit enabledChanged();
+    emit changed();
+}
+
+void Provider::reloadEnabledFromSettings() {
+    QString slug = m_name.toLower();
+    slug.replace(QLatin1Char('.'), QLatin1String());
+    slug.replace(QLatin1Char(' '), QLatin1String("_"));
+    const QString key = QStringLiteral("provider_enabled_%1").arg(slug);
+    QSettings s(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
+    // Force re-read from disk (Settings dialog writes in another process)
+    s.sync();
+    if (!s.contains(key))
+        return;
+    const bool on = s.value(key, true).toBool();
+    if (m_enabled == on)
+        return;
+    m_enabled = on;
     emit enabledChanged();
     emit changed();
 }

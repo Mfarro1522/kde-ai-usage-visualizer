@@ -22,12 +22,29 @@ PlasmoidItem {
             selectedProvider = ProviderRegistry.providers[0].name
     }
 
+    // Re-read enable flags from disk often enough that Settings toggles apply
+    // (config UI runs in another process and only writes QSettings).
     Timer {
         interval: Math.max(15, Plasmoid.configuration.refresh_interval || 60) * 1000
         running: true
         repeat: true
         triggeredOnStart: true
         onTriggered: ProviderRegistry.refreshAll()
+    }
+
+    // Poll enable flags written by Settings (other process) without heavy probes
+    Timer {
+        interval: 1500
+        running: true
+        repeat: true
+        onTriggered: ProviderRegistry.syncEnabledFromSettings()
+    }
+
+    onExpandedChanged: {
+        if (expanded) {
+            ProviderRegistry.recheckAll()
+            ProviderRegistry.refreshAll()
+        }
     }
 
     compactRepresentation: Item {
