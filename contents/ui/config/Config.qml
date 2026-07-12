@@ -4,76 +4,142 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.cuotas
 
-Kirigami.FormLayout {
+Item {
     id: configPage
-    wideMode: false
 
-    // Plasma config for refresh interval; API keys go to QSettings via ProviderRegistry
     property alias cfg_refresh_interval: intervalCombo.currentValue
 
-    Component.onCompleted: {
-        zaiKeyField.text = ProviderRegistry.apiKey("Z.ai")
-        minimaxKeyField.text = ProviderRegistry.apiKey("MiniMax")
-    }
+    implicitHeight: col.implicitHeight
 
-    Kirigami.InlineMessage {
-        Layout.fillWidth: true
-        visible: true
-        type: Kirigami.MessageType.Information
-        text: i18n("API keys for Z.ai and MiniMax. Stored locally in ~/.config/kde-cuotas/plasmoid.conf")
-    }
+    ColumnLayout {
+        id: col
+        anchors.left: parent.left
+        anchors.right: parent.right
+        spacing: 12
 
-    TextField {
-        id: zaiKeyField
-        Kirigami.FormData.label: i18n("Z.ai API key:")
-        placeholderText: i18n("Coding-plan token")
-        echoMode: TextInput.Password
-        Layout.fillWidth: true
-        onEditingFinished: {
-            ProviderRegistry.setApiKey("Z.ai", text)
-            ProviderRegistry.refreshAll()
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            visible: true
+            type: Kirigami.MessageType.Information
+            text: i18n("Enable providers you use. API-key providers need a key; CLI providers need the local CLI installed and signed in. Disabled providers stay out of the panel popup.")
         }
-    }
 
-    TextField {
-        id: minimaxKeyField
-        Kirigami.FormData.label: i18n("MiniMax API key:")
-        placeholderText: i18n("Coding-plan key (sk-cp-...)")
-        echoMode: TextInput.Password
-        Layout.fillWidth: true
-        onEditingFinished: {
-            ProviderRegistry.setApiKey("MiniMax", text)
-            ProviderRegistry.refreshAll()
+        // ── Per-provider enable + credentials ──────────────────────────
+        Repeater {
+            model: ProviderRegistry.providers
+            delegate: ColumnLayout {
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: 4
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    CheckBox {
+                        id: enBox
+                        text: modelData.name
+                        checked: modelData.enabled
+                        onToggled: ProviderRegistry.setProviderEnabled(modelData.name, checked)
+                    }
+                    Label {
+                        text: modelData.available
+                              ? (modelData.authHint || i18n("Ready"))
+                              : (modelData.statusMessage || i18n("Not configured"))
+                        opacity: 0.65
+                        font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                    Rectangle {
+                        visible: !modelData.available
+                        radius: 3
+                        color: Qt.rgba(0.5, 0.5, 0.6, 0.35)
+                        implicitHeight: soonLabel.implicitHeight + 2
+                        implicitWidth: soonLabel.implicitWidth + 8
+                        Label {
+                            id: soonLabel
+                            anchors.centerIn: parent
+                            text: i18n("setup needed")
+                            font.pixelSize: Kirigami.Theme.smallFont.pixelSize - 1
+                        }
+                    }
+                }
+
+                // API keys for Z.ai / MiniMax
+                TextField {
+                    visible: modelData.name === "Z.ai" || modelData.name === "MiniMax"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 24
+                    echoMode: TextInput.Password
+                    placeholderText: modelData.name === "Z.ai"
+                                     ? i18n("Z.ai coding-plan token")
+                                     : i18n("MiniMax key (sk-cp-…)")
+                    Component.onCompleted: text = ProviderRegistry.apiKey(modelData.name)
+                    onEditingFinished: ProviderRegistry.setApiKey(modelData.name, text)
+                }
+
+                // OpenCode extras
+                TextField {
+                    visible: modelData.name === "OpenCode"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 24
+                    echoMode: TextInput.Password
+                    placeholderText: i18n("Cookie header from opencode.ai (optional)")
+                    Component.onCompleted: text = ProviderRegistry.setting("opencode_cookie")
+                    onEditingFinished: ProviderRegistry.setSetting("opencode_cookie", text)
+                }
+                TextField {
+                    visible: modelData.name === "OpenCode"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 24
+                    placeholderText: i18n("Workspace id wrk_… (optional)")
+                    Component.onCompleted: text = ProviderRegistry.setting("opencode_workspace_id")
+                    onEditingFinished: ProviderRegistry.setSetting("opencode_workspace_id", text)
+                }
+
+                Label {
+                    visible: modelData.name === "Codex" || modelData.name === "Claude" || modelData.name === "Antigravity"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 24
+                    wrapMode: Text.WordWrap
+                    opacity: 0.6
+                    font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+                    text: modelData.name === "Codex"
+                          ? i18n("Uses `codex` CLI + ~/.codex/auth.json — no key needed.")
+                          : (modelData.name === "Claude"
+                             ? i18n("Uses `claude` CLI session — no key needed.")
+                             : i18n("Reads local Antigravity language server when the app/`agy` is running."))
+                }
+
+                Kirigami.Separator { Layout.fillWidth: true; Layout.topMargin: 4 }
+            }
         }
-    }
 
-    ComboBox {
-        id: intervalCombo
-        Kirigami.FormData.label: i18n("Refresh interval:")
-        Layout.fillWidth: true
-        textRole: "text"
-        valueRole: "value"
-        model: [
-            { text: i18n("1 minute"),  value: 60 },
-            { text: i18n("3 minutes"), value: 180 },
-            { text: i18n("5 minutes"), value: 300 },
-            { text: i18n("15 minutes"), value: 900 }
-        ]
-        Component.onCompleted: {
-            const cur = plasmoid.configuration.refresh_interval || 60
-            const idx = model.findIndex(function (m) { return m.value === cur })
-            currentIndex = Math.max(0, idx)
+        ComboBox {
+            id: intervalCombo
+            Layout.fillWidth: true
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                { text: i18n("Refresh every 1 minute"),  value: 60 },
+                { text: i18n("Refresh every 3 minutes"), value: 180 },
+                { text: i18n("Refresh every 5 minutes"), value: 300 },
+                { text: i18n("Refresh every 15 minutes"), value: 900 }
+            ]
+            Component.onCompleted: {
+                const cur = plasmoid.configuration.refresh_interval || 60
+                const idx = model.findIndex(function (m) { return m.value === cur })
+                currentIndex = Math.max(0, idx)
+            }
         }
-    }
 
-    Button {
-        text: i18n("Save API keys")
-        icon.name: "document-save"
-        Layout.fillWidth: true
-        onClicked: {
-            ProviderRegistry.setApiKey("Z.ai", zaiKeyField.text)
-            ProviderRegistry.setApiKey("MiniMax", minimaxKeyField.text)
-            ProviderRegistry.refreshAll()
+        Button {
+            text: i18n("Recheck & refresh")
+            icon.name: "view-refresh"
+            Layout.fillWidth: true
+            onClicked: {
+                ProviderRegistry.recheckAll()
+                ProviderRegistry.refreshAll()
+            }
         }
     }
 }

@@ -18,10 +18,12 @@ QString HttpProvider::authHeader() const {
 
 void HttpProvider::refresh() {
     if (m_fetching) return;
+    recheckAvailability();
     const QString key = apiKey();
     if (key.isEmpty()) {
         qWarning() << name() << ": no API key configured, skipping";
-        setState(ProviderState::Error);
+        setStatusMessage(QStringLiteral("Add API key in Settings"));
+        setState(ProviderState::Unavailable);
         return;
     }
 
@@ -94,6 +96,7 @@ void HttpProvider::onTimeout() {
 }
 
 void HttpProvider::fail() {
+    setStatusMessage(QStringLiteral("Error fetching usage"));
     setState(ProviderState::Error);
     m_fetching = false;
 }

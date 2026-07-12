@@ -9,11 +9,19 @@ import org.kde.cuotas
 PlasmoidItem {
     id: root
 
-    property string selectedProvider: "Z.ai"
+    property string selectedProvider: ""
 
     preferredRepresentation: compactRepresentation
 
-    // Refresh timer — interval from plasmoid config (seconds), default 60s
+    // Prefer first enabled provider once registry is ready
+    Component.onCompleted: {
+        const list = ProviderRegistry.enabledProviders
+        if (list.length > 0)
+            selectedProvider = list[0].name
+        else if (ProviderRegistry.providers.length > 0)
+            selectedProvider = ProviderRegistry.providers[0].name
+    }
+
     Timer {
         interval: Math.max(15, Plasmoid.configuration.refresh_interval || 60) * 1000
         running: true
@@ -38,7 +46,6 @@ PlasmoidItem {
                 Layout.preferredWidth: 16
                 Layout.preferredHeight: 16
                 source: (compact.provider && compact.provider.brandIconPath) ? compact.provider.brandIconPath : "preferences-system-network"
-                visible: source !== ""
                 active: mouseArea.containsMouse
             }
 
@@ -69,11 +76,10 @@ PlasmoidItem {
 
     fullRepresentation: Item {
         id: expandedView
-        Layout.preferredWidth: 360
+        Layout.preferredWidth: 380
         Layout.preferredHeight: contentColumn.implicitHeight + 32
 
         Rectangle {
-            id: bg
             anchors.fill: parent
             color: Kirigami.Theme.backgroundColor
             border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
@@ -91,13 +97,14 @@ PlasmoidItem {
             spacing: 12
 
             PlasmaComponents.Label {
-                text: i18n("AI Usage")
+                text: i18n("PlanFuel")
                 font.pixelSize: Kirigami.Theme.defaultFont.pixelSize + 2
                 font.weight: Font.DemiBold
             }
 
+            // Only enabled providers in the popup
             Repeater {
-                model: ProviderRegistry.providers
+                model: ProviderRegistry.enabledProviders
                 delegate: ProviderCard {
                     required property var modelData
                     Layout.fillWidth: true
@@ -108,6 +115,14 @@ PlasmoidItem {
                             root.selectedProvider = modelData.name
                     }
                 }
+            }
+
+            PlasmaComponents.Label {
+                visible: ProviderRegistry.enabledProviders.length === 0
+                text: i18n("No providers enabled. Open Settings to turn some on.")
+                wrapMode: Text.WordWrap
+                opacity: 0.7
+                Layout.fillWidth: true
             }
 
             RowLayout {

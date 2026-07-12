@@ -9,6 +9,18 @@ ZaiProvider::ZaiProvider(QObject *parent)
     : HttpProvider(QStringLiteral("Z.ai"), parent)
 {
     m_accent = QColor("#E85A6A");
+    recheckAvailability();
+}
+
+void ZaiProvider::recheckAvailability() {
+    const bool ok = !apiKey().isEmpty();
+    setAvailable(ok);
+    if (!ok) {
+        setState(ProviderState::Unavailable);
+        setStatusMessage(QStringLiteral("Add API key in Settings"));
+    } else {
+        setStatusMessage({});
+    }
 }
 
 QString ZaiProvider::apiKey() const {

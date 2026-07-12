@@ -14,6 +14,8 @@ class ZaiProvider : public HttpProvider {
     Q_OBJECT
 public:
     explicit ZaiProvider(QObject *parent = nullptr);
+    void recheckAvailability() override;
+    QString authHint() const override { return QStringLiteral("API key in Settings"); }
 
 protected:
     QString apiKey() const override;

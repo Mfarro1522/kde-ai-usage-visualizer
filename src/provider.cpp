@@ -4,18 +4,29 @@
 #include <QDir>
 #include <QStandardPaths>
 #include <QCoreApplication>
+#include <QSettings>
 
 Provider::Provider(const QString &name, QObject *parent)
-    : QObject(parent), m_name(name) {}
+    : QObject(parent), m_name(name)
+{
+    // Default enable: true unless user disabled (provider_enabled_<slug>)
+    QString slug = name.toLower();
+    slug.replace(QLatin1Char('.'), QLatin1String());
+    slug.replace(QLatin1Char(' '), QLatin1String("_"));
+    const QString key = QStringLiteral("provider_enabled_%1").arg(slug);
+    QSettings s(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
+    if (s.contains(key))
+        m_enabled = s.value(key, true).toBool();
+}
 
 QString Provider::displayName() const {
-    return m_name; // displayName == name for now; could be remapped per provider
+    return m_name;
 }
 
 QString Provider::brandIconPath() const {
-    // Search a few likely places for a brand asset, similar to the old IconRenderer.
     QString slug = m_name.toLower();
-    slug.replace(".", "");
+    slug.replace(QLatin1Char('.'), QLatin1String());
+    slug.replace(QLatin1Char(' '), QLatin1String());
     QStringList candidates = {
         QStringLiteral("%1-dark.svg").arg(slug),
         QStringLiteral("%1-dark.png").arg(slug),
@@ -48,7 +59,6 @@ QString Provider::brandIconPath() const {
 }
 
 QColor Provider::accentColor() const {
-    // Default fall-back (coral red). Subclasses override.
     return m_accent;
 }
 
@@ -56,9 +66,24 @@ QList<UsageLimit> Provider::limits() const {
     return m_snapshot.limits;
 }
 
+void Provider::setEnabled(bool on) {
+    if (m_enabled == on) return;
+    m_enabled = on;
+    QString slug = m_name.toLower();
+    slug.replace(QLatin1Char('.'), QLatin1String());
+    slug.replace(QLatin1Char(' '), QLatin1String("_"));
+    QSettings s(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
+    s.setValue(QStringLiteral("provider_enabled_%1").arg(slug), on);
+    s.sync();
+    emit enabledChanged();
+    emit changed();
+}
+
 void Provider::setSnapshot(const UsageSnapshot &snap) {
     m_snapshot = snap;
     setState(ProviderState::Active);
+    setAvailable(true);
+    setStatusMessage({});
     emit dataChanged();
     emit changed();
 }
@@ -67,5 +92,19 @@ void Provider::setState(ProviderState s) {
     if (m_state == s) return;
     m_state = s;
     emit stateChanged();
+    emit changed();
+}
+
+void Provider::setAvailable(bool ok) {
+    if (m_available == ok) return;
+    m_available = ok;
+    emit availabilityChanged();
+    emit changed();
+}
+
+void Provider::setStatusMessage(const QString &msg) {
+    if (m_statusMessage == msg) return;
+    m_statusMessage = msg;
+    emit statusMessageChanged();
     emit changed();
 }

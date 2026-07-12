@@ -11,8 +11,14 @@ Rectangle {
 
     signal switchTo()
 
+    readonly property int st: provider ? provider.state : 3
+    readonly property bool isUnavailable: st === 3
+    readonly property bool isError: st === 2
+    readonly property bool hasData: provider && provider.limits && provider.limits.length > 0
+
     implicitHeight: col.implicitHeight + 32
     radius: 8
+    opacity: isUnavailable ? 0.75 : 1.0
     color: Qt.darker(Kirigami.Theme.backgroundColor, isSelected ? 1.05 : 1.10)
     border.color: isSelected ? (provider ? provider.accentColor : Kirigami.Theme.highlightColor)
                               : Qt.rgba(1, 1, 1, 0.08)
@@ -26,7 +32,6 @@ Rectangle {
         anchors.margins: 16
         spacing: 8
 
-        // Header: icon + name + remaining %
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -47,19 +52,39 @@ Rectangle {
                 Layout.fillWidth: true
             }
 
+            // Status chip
+            Rectangle {
+                visible: card.isUnavailable || card.isError || (!card.hasData && card.st === 0)
+                radius: 4
+                color: card.isUnavailable
+                       ? Qt.rgba(0.5, 0.5, 0.6, 0.35)
+                       : (card.isError ? Qt.rgba(0.9, 0.3, 0.3, 0.35) : Qt.rgba(0.4, 0.5, 0.9, 0.3))
+                implicitHeight: chipLabel.implicitHeight + 4
+                implicitWidth: chipLabel.implicitWidth + 10
+                Label {
+                    id: chipLabel
+                    anchors.centerIn: parent
+                    text: card.isUnavailable
+                          ? (card.provider && card.provider.statusMessage && card.provider.statusMessage.length
+                             ? card.provider.statusMessage
+                             : i18n("Coming soon"))
+                          : (card.isError ? i18n("Error") : i18n("Loading…"))
+                    font.pixelSize: Kirigami.Theme.smallFont.pixelSize - 1
+                    elide: Text.ElideRight
+                    width: Math.min(implicitWidth, 180)
+                }
+            }
+
             Label {
-                visible: card.provider && card.provider.limits.length > 0
-                text: (card.provider && card.provider.limits.length > 0)
-                      ? Math.round(card.provider.limits[0].remainingPercent) + "% left"
-                      : ""
+                visible: card.hasData
+                text: Math.round(card.provider.limits[0].remainingPercent) + "% left"
                 font.weight: Font.DemiBold
                 color: card.provider ? card.provider.accentColor : Kirigami.Theme.textColor
             }
         }
 
-        // Per-window bars
         Repeater {
-            model: card.provider ? card.provider.limits : []
+            model: card.hasData ? card.provider.limits : []
             delegate: ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
@@ -97,15 +122,14 @@ Rectangle {
             }
         }
 
-        // Footer state
         Label {
-            visible: card.provider && (card.provider.state === 2 || card.provider.limits.length === 0)
-            text: card.provider && card.provider.state === 2
-                  ? i18n("Error fetching")
-                  : (card.provider && card.provider.limits.length === 0 ? i18n("No data — check API key") : "")
+            visible: !card.hasData && card.provider && card.provider.statusMessage.length > 0 && !card.isUnavailable
+            text: card.provider ? card.provider.statusMessage : ""
             font.pixelSize: Kirigami.Theme.smallFont.pixelSize
             color: Kirigami.Theme.textColor
-            opacity: 0.6
+            opacity: 0.65
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
         }
     }
 

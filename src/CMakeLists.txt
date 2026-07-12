@@ -5,6 +5,11 @@ add_library(kde_cuotas_qmlplugin SHARED
     httpprovider.cpp
     zaiprovider.cpp
     minimaxprovider.cpp
+    codexprovider.cpp
+    claudeprovider.cpp
+    antigravityprovider.cpp
+    opencodeprovider.cpp
+    ptysession.cpp
     providerregistry.cpp
     plugin.cpp
 )
@@ -16,6 +21,14 @@ target_link_libraries(kde_cuotas_qmlplugin PUBLIC
     Qt6::Qml
     Qt6::Svg
 )
+
+# openpty / login_tty
+if(UNIX AND NOT APPLE)
+    find_library(UTIL_LIB util)
+    if(UTIL_LIB)
+        target_link_libraries(kde_cuotas_qmlplugin PUBLIC ${UTIL_LIB})
+    endif()
+endif()
 
 target_include_directories(kde_cuotas_qmlplugin PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}

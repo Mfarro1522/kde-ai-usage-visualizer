@@ -9,6 +9,18 @@ MiniMaxProvider::MiniMaxProvider(QObject *parent)
     : HttpProvider(QStringLiteral("MiniMax"), parent)
 {
     m_accent = QColor("#FF6E33");
+    recheckAvailability();
+}
+
+void MiniMaxProvider::recheckAvailability() {
+    const bool ok = !apiKey().isEmpty();
+    setAvailable(ok);
+    if (!ok) {
+        setState(ProviderState::Unavailable);
+        setStatusMessage(QStringLiteral("Add API key in Settings"));
+    } else {
+        setStatusMessage({});
+    }
 }
 
 QString MiniMaxProvider::apiKey() const {

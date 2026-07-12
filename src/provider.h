@@ -7,9 +7,10 @@
 #include <QList>
 
 enum class ProviderState {
-    Loading,
-    Active,
-    Error,
+    Loading = 0,
+    Active = 1,
+    Error = 2,
+    Unavailable = 3, // CLI missing / not signed in / coming soon — non-fatal
 };
 
 struct UsageLimit {
@@ -62,6 +63,10 @@ class Provider : public QObject {
     Q_PROPERTY(QColor accentColor READ accentColor CONSTANT)
     Q_PROPERTY(int state READ stateInt NOTIFY stateChanged)
     Q_PROPERTY(QList<UsageLimit> limits READ limits NOTIFY dataChanged)
+    Q_PROPERTY(bool enabled READ isEnabled WRITE setEnabled NOTIFY enabledChanged)
+    Q_PROPERTY(bool available READ isAvailable NOTIFY availabilityChanged)
+    Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
+    Q_PROPERTY(QString authHint READ authHint CONSTANT)
 public:
     explicit Provider(const QString &name, QObject *parent = nullptr);
     ~Provider() override = default;
@@ -74,20 +79,38 @@ public:
     int stateInt() const { return static_cast<int>(m_state); }
     QList<UsageLimit> limits() const;
 
+    bool isEnabled() const { return m_enabled; }
+    void setEnabled(bool on);
+
+    /// True if credentials/CLI/process look usable right now (may still fail to fetch).
+    bool isAvailable() const { return m_available; }
+    QString statusMessage() const { return m_statusMessage; }
+    virtual QString authHint() const { return {}; }
+
     Q_INVOKABLE virtual void refresh() = 0;
+    /// Re-check CLI/credentials without a full fetch.
+    Q_INVOKABLE virtual void recheckAvailability() {}
 
 signals:
     void dataChanged();
     void stateChanged();
-    void changed(); // any provider field changed
+    void changed();
+    void enabledChanged();
+    void availabilityChanged();
+    void statusMessageChanged();
 
 protected:
     void setSnapshot(const UsageSnapshot &snapshot);
     void setState(ProviderState s);
+    void setAvailable(bool ok);
+    void setStatusMessage(const QString &msg);
     QColor m_accent = QColor("#7A69DB");
 
 private:
     QString m_name;
     ProviderState m_state = ProviderState::Loading;
     UsageSnapshot m_snapshot;
+    bool m_enabled = true;
+    bool m_available = false;
+    QString m_statusMessage;
 };

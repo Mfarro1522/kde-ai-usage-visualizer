@@ -17,6 +17,8 @@ class MiniMaxProvider : public HttpProvider {
     Q_OBJECT
 public:
     explicit MiniMaxProvider(QObject *parent = nullptr);
+    void recheckAvailability() override;
+    QString authHint() const override { return QStringLiteral("API key in Settings"); }
 
 protected:
     QString apiKey() const override;
