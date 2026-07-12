@@ -1,0 +1,3 @@
+module org.kde.cuotas
+plugin kde_cuotas_qmlplugin
+classname CuotasQmlPlugin

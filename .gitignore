@@ -1,0 +1,38 @@
+# Build
+build/
+cmake-build-*/
+*.o
+*.so
+*.a
+moc_*.cpp
+*.moc
+*_autogen/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+install_manifest.txt
+CTestTestfile.cmake
+Testing/
+.qt/
+prefix.sh
+prefix.sh.fish
+ecm_uninstall.cmake
+
+# IDE / editor
+.idea/
+.vscode/
+*.user
+*.swp
+*~
+.DS_Store
+
+# Local secrets (never commit)
+*.conf
+.env
+.env.*
+**/plasmoid.conf
+
+# QML caches
+*.qmlc
+*.jsc

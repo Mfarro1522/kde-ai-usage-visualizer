@@ -1,0 +1,93 @@
+#pragma once
+
+#include <QString>
+#include <QDateTime>
+#include <QObject>
+#include <QColor>
+#include <QList>
+
+enum class ProviderState {
+    Loading,
+    Active,
+    Error,
+};
+
+struct UsageLimit {
+    Q_GADGET
+    Q_PROPERTY(QString label MEMBER label)
+    Q_PROPERTY(double used MEMBER used)
+    Q_PROPERTY(double total MEMBER total)
+    Q_PROPERTY(QString unit MEMBER unit)
+    Q_PROPERTY(QString resetDescription MEMBER resetDescription)
+    Q_PROPERTY(double percent READ percent)
+    Q_PROPERTY(double remainingPercent READ remainingPercent)
+public:
+    QString label;
+    double used = 0.0;
+    double total = 0.0;
+    QString unit;
+    QString resetDescription;
+
+    double percent() const {
+        return (total <= 0) ? 0.0 : (used / total) * 100.0;
+    }
+    double remainingPercent() const {
+        return 100.0 - percent();
+    }
+
+    bool operator==(const UsageLimit &other) const {
+        return label == other.label && used == other.used
+            && total == other.total && unit == other.unit
+            && resetDescription == other.resetDescription;
+    }
+};
+Q_DECLARE_METATYPE(UsageLimit)
+
+struct UsageSnapshot {
+    Q_GADGET
+    Q_PROPERTY(QList<UsageLimit> limits MEMBER limits)
+    Q_PROPERTY(QDateTime timestamp MEMBER timestamp)
+public:
+    QList<UsageLimit> limits;
+    QDateTime timestamp;
+};
+Q_DECLARE_METATYPE(UsageSnapshot)
+
+class Provider : public QObject {
+    Q_OBJECT
+
+    Q_PROPERTY(QString name READ name NOTIFY changed)
+    Q_PROPERTY(QString displayName READ displayName NOTIFY changed)
+    Q_PROPERTY(QString brandIconPath READ brandIconPath NOTIFY changed)
+    Q_PROPERTY(QColor accentColor READ accentColor CONSTANT)
+    Q_PROPERTY(int state READ stateInt NOTIFY stateChanged)
+    Q_PROPERTY(QList<UsageLimit> limits READ limits NOTIFY dataChanged)
+public:
+    explicit Provider(const QString &name, QObject *parent = nullptr);
+    ~Provider() override = default;
+
+    QString name() const { return m_name; }
+    QString displayName() const;
+    QString brandIconPath() const;
+    QColor accentColor() const;
+    ProviderState state() const { return m_state; }
+    int stateInt() const { return static_cast<int>(m_state); }
+    QList<UsageLimit> limits() const;
+
+    Q_INVOKABLE virtual void refresh() = 0;
+
+signals:
+    void dataChanged();
+    void stateChanged();
+    void changed(); // any provider field changed
+
+protected:
+    void setSnapshot(const UsageSnapshot &snapshot);
+    void setState(ProviderState s);
+    QColor m_accent = QColor("#7A69DB");
+
+private:
+    QString m_name;
+    ProviderState m_state = ProviderState::Loading;
+    UsageSnapshot m_snapshot;
+};
