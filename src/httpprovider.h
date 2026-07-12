@@ -35,4 +35,6 @@ private:
     QTimer m_timeout;
     bool m_fetching = false;
     void fail();
+
+    static constexpr qint64 kMaxResponseSize = 1024 * 1024; // 1 MiB
 };

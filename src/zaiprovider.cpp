@@ -74,6 +74,9 @@ UsageSnapshot ZaiProvider::parseResponse(const QJsonDocument &doc) {
         limit.unit = QStringLiteral("%");
         limit.total = 100.0;
         limit.used = item.value("percentage").toDouble();
+        // Clamp to valid range
+        if (limit.used < 0.0) limit.used = 0.0;
+        if (limit.used > 100.0) limit.used = 100.0;
 
         qint64 resetMs = static_cast<qint64>(item.value("nextResetTime").toDouble());
         if (resetMs > 0) limit.resetDescription = formatReset(resetMs);

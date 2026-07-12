@@ -33,4 +33,5 @@ private:
     bool m_fetching = false;
     bool m_statusSent = false;
     int m_arrowsSent = 0;
+    int m_parseAttempts = 0;
 };

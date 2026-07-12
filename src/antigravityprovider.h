@@ -6,6 +6,11 @@
 #include <QJsonObject>
 
 /// Antigravity — local language_server / `agy` probe (no external auth).
+///
+/// SECURITY NOTE: this provider reads the CSRF token from `ps` output, which
+/// is visible to all local users by default on Linux. On shared systems,
+/// enable `hidepid=2` on `/proc` (e.g. `mount -o remount,hidepid=2 /proc`)
+/// to prevent other users from reading the token.
 class AntigravityProvider : public Provider {
     Q_OBJECT
 public:

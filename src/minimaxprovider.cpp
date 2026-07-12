@@ -83,6 +83,9 @@ UsageSnapshot MiniMaxProvider::parseResponse(const QJsonDocument &doc) {
         }
         double remaining = codingModel.value(remainingKey).toDouble();
         limit.used = 100.0 - remaining;
+        // Clamp to valid range
+        if (limit.used < 0.0) limit.used = 0.0;
+        if (limit.used > 100.0) limit.used = 100.0;
 
         qint64 endMs = static_cast<qint64>(codingModel.value(endKey).toDouble());
         if (endMs > 0) limit.resetDescription = formatReset(endMs);

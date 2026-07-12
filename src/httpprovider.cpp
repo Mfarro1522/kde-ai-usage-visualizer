@@ -1,6 +1,7 @@
 #include "httpprovider.h"
 
 #include <QNetworkRequest>
+#include <QNetworkProxy>
 #include <QSettings>
 #include <QJsonParseError>
 #include <QDebug>
@@ -10,6 +11,8 @@ HttpProvider::HttpProvider(const QString &name, QObject *parent)
 {
     m_timeout.setSingleShot(true);
     connect(&m_timeout, &QTimer::timeout, this, &HttpProvider::onTimeout);
+    // Don't route credential-bearing requests through the system proxy.
+    m_nam.setProxy(QNetworkProxy::NoProxy);
 }
 
 QString HttpProvider::authHeader() const {
@@ -38,10 +41,13 @@ void HttpProvider::refresh() {
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
     req.setRawHeader("Authorization", authHeader().toUtf8());
     req.setRawHeader("Accept-Language", "en-US,en");
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                     QNetworkRequest::ManualRedirectPolicy);
 
     setState(ProviderState::Loading);
 
     m_reply = m_nam.get(req);
+    m_reply->setReadBufferSize(kMaxResponseSize);
     connect(m_reply, &QNetworkReply::finished, this, &HttpProvider::onReplyFinished);
     m_timeout.start(15000);
 }
@@ -54,7 +60,7 @@ void HttpProvider::onReplyFinished() {
     const QByteArray body = m_reply->readAll();
 
     if (err != QNetworkReply::NoError) {
-        qWarning() << name() << ": HTTP error" << err << "-" << m_reply->errorString();
+        qWarning() << name() << ": HTTP error" << int(err);
         m_reply->deleteLater();
         m_reply = nullptr;
         fail();

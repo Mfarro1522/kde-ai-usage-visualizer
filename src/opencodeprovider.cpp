@@ -9,8 +9,11 @@
 #include <QRegularExpression>
 #include <QDebug>
 #include <QDir>
+#include <QNetworkProxy>
 
-// Server function IDs from CodexBar docs (may rotate — degrade gracefully)
+// Server function IDs from CodexBar docs (may rotate — degrade gracefully).
+// These are PUBLIC function identifiers, NOT secrets — they identify which
+// server-side function to invoke, equivalent to an API endpoint path.
 static const char *kFnWorkspaces = "def39973159c7f0483d8793a822b8dbb10d067e12c65455fcb4608459ba0234f";
 static const char *kFnSubscription = "7abeebee372f304e050aaaf92be863f4a86490e382f8c79db68fd94040d691b4";
 
@@ -18,6 +21,8 @@ OpenCodeProvider::OpenCodeProvider(QObject *parent)
     : Provider(QStringLiteral("OpenCode"), parent)
 {
     m_accent = QColor("#3B82F6");
+    // Don't route credential-bearing requests through the system proxy.
+    m_nam.setProxy(QNetworkProxy::NoProxy);
     recheckAvailability();
 }
 
@@ -68,6 +73,8 @@ void OpenCodeProvider::refresh() {
         req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
         req.setRawHeader("Cookie", cookie().toUtf8());
         req.setRawHeader("Accept", "application/json, text/javascript, */*");
+        req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                       QNetworkRequest::ManualRedirectPolicy);
         QJsonObject body{{QStringLiteral("0"), QJsonObject{
             {QStringLiteral("id"), QString::fromUtf8(kFnWorkspaces)},
             {QStringLiteral("args"), QJsonArray{}}}}};
@@ -87,7 +94,7 @@ void OpenCodeProvider::refresh() {
                     setStatusMessage(QStringLiteral("Web failed — set workspace ID manually"));
                     setState(ProviderState::Error);
                 } else {
-                    fail(QStringLiteral("OpenCode web request failed: ") + reply->errorString());
+                    fail(QStringLiteral("OpenCode web request failed (error %1)").arg(int(reply->error())));
                 }
                 return;
             }
@@ -128,6 +135,8 @@ void OpenCodeProvider::fetchSubscription(const QString &workspaceId) {
     if (!cookie().isEmpty())
         req.setRawHeader("Cookie", cookie().toUtf8());
     req.setRawHeader("Accept", "application/json, text/javascript, */*");
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                       QNetworkRequest::ManualRedirectPolicy);
 
     QJsonObject payload{
         {QStringLiteral("functionId"), QString::fromUtf8(kFnSubscription)},
@@ -139,7 +148,7 @@ void OpenCodeProvider::fetchSubscription(const QString &workspaceId) {
         reply->deleteLater();
         m_fetching = false;
         if (reply->error() != QNetworkReply::NoError) {
-            fail(QStringLiteral("subscription.get failed: ") + reply->errorString());
+            fail(QStringLiteral("subscription.get failed (error %1)").arg(int(reply->error())));
             return;
         }
         const QString text = QString::fromUtf8(reply->readAll());

@@ -46,6 +46,7 @@ void ClaudeProvider::refresh() {
     m_fetching = true;
     m_statusSent = false;
     m_arrowsSent = 0;
+    m_parseAttempts = 0;
     m_buffer.clear();
     m_debounce.stop();
     m_timeout.stop();
@@ -65,6 +66,13 @@ void ClaudeProvider::refresh() {
 void ClaudeProvider::onPtyData(const QByteArray &data) {
     if (!m_session) return;
     m_buffer.append(QString::fromUtf8(data));
+
+    // Guard: if buffer grows unbounded, abort (prevents memory exhaustion
+    // if the TUI never reaches the expected state).
+    if (m_buffer.size() > 512 * 1024) {
+        fail(QStringLiteral("Claude output exceeded buffer limit"));
+        return;
+    }
 
     if (!m_statusSent) {
         m_debounce.start(1500);
@@ -88,6 +96,12 @@ void ClaudeProvider::onPtyData(const QByteArray &data) {
     }
     if (m_arrowsSent >= 1 || stripped.contains(QLatin1String("% used"))
         || stripped.contains(QLatin1String("Current session"))) {
+        m_parseAttempts++;
+        // Guard: too many parse attempts without success → abort
+        if (m_parseAttempts > 20) {
+            fail(QStringLiteral("Claude output did not match expected format"));
+            return;
+        }
         parseOutput(m_buffer);
     }
 }

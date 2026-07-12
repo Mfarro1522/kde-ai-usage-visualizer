@@ -101,7 +101,11 @@ need() {
 }
 
 need cmake
-need g++ || need clang++
+if ! command -v g++ >/dev/null 2>&1 && ! command -v clang++ >/dev/null 2>&1; then
+    echo "Missing dependency: C++ compiler (g++ or clang++)" >&2
+    echo "Run: $0 --deps-only" >&2
+    exit 1
+fi
 
 if [[ "$MODE" == "user" ]]; then
   PREFIX="${HOME}/.local"
@@ -131,6 +135,7 @@ else
 QML_IMPORT_PATH=\${HOME}/.local/lib/qt6/qml:\${HOME}/.local/lib64/qt6/qml
 QML2_IMPORT_PATH=\${HOME}/.local/lib/qt6/qml:\${HOME}/.local/lib64/qt6/qml
 EOF
+  chmod 600 "${HOME}/.config/environment.d/qml-planfuel.conf"
   cat > "${HOME}/.config/plasma-workspace/env/qml-planfuel.sh" <<'EOF'
 #!/bin/sh
 for d in "${HOME}/.local/lib/qt6/qml" "${HOME}/.local/lib64/qt6/qml"; do
@@ -140,7 +145,7 @@ for d in "${HOME}/.local/lib/qt6/qml" "${HOME}/.local/lib64/qt6/qml"; do
   fi
 done
 EOF
-  chmod +x "${HOME}/.config/plasma-workspace/env/qml-planfuel.sh"
+  chmod 700 "${HOME}/.config/plasma-workspace/env/qml-planfuel.sh"
   echo "==> Wrote QML import path helpers for user session"
 fi
 

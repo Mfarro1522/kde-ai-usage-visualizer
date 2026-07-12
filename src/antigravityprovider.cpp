@@ -134,11 +134,11 @@ AntigravityProvider::ProcessInfo AntigravityProvider::parseProcessLine(const QSt
 void AntigravityProvider::findPorts(const ProcessInfo &info) {
     QString lsof = findExecutableExtra(QStringLiteral("lsof"));
     if (lsof.isEmpty()) {
-        if (info.extensionPort > 0) {
+        if (info.extensionPort > 0 && !info.csrfToken.isEmpty()) {
             probePorts({info.extensionPort}, info);
             return;
         }
-        fail(QStringLiteral("lsof not found — install it to probe agy ports"));
+        fail(QStringLiteral("lsof not found — install it to probe agy ports securely"));
         return;
     }
 
@@ -201,6 +201,8 @@ void AntigravityProvider::fetchQuota(int port, const QString &token,
     if (!token.isEmpty())
         req.setRawHeader("X-Codeium-Csrf-Token", token.toUtf8());
     req.setRawHeader("Connect-Protocol-Version", "1");
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                       QNetworkRequest::ManualRedirectPolicy);
 
     QSslConfiguration ssl = QSslConfiguration::defaultConfiguration();
     ssl.setPeerVerifyMode(QSslSocket::VerifyNone);
@@ -242,6 +244,8 @@ void AntigravityProvider::fetchUserStatusFallback(int port, const QString &token
     if (!token.isEmpty())
         req.setRawHeader("X-Codeium-Csrf-Token", token.toUtf8());
     req.setRawHeader("Connect-Protocol-Version", "1");
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                       QNetworkRequest::ManualRedirectPolicy);
     QSslConfiguration ssl = QSslConfiguration::defaultConfiguration();
     ssl.setPeerVerifyMode(QSslSocket::VerifyNone);
     req.setSslConfiguration(ssl);
