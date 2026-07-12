@@ -6,7 +6,7 @@
 #include "antigravityprovider.h"
 #include "opencodeprovider.h"
 
-#include <QSettings>
+#include "securesettings.h"
 
 static ProviderRegistry *g_instance = nullptr;
 
@@ -46,10 +46,9 @@ ProviderRegistry::ProviderRegistry(QObject *parent)
 }
 
 void ProviderRegistry::autoEnableAvailable() {
-    QSettings s(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
     for (auto *p : m_providers) {
         const QString key = enableKey(p->name());
-        if (!s.contains(key)) {
+        if (!SecureSettings::contains(key)) {
             // First run: enable only if available (has key / CLI / process)
             p->recheckAvailability();
             p->setEnabled(p->isAvailable());
@@ -106,15 +105,13 @@ void ProviderRegistry::syncEnabledFromSettings() {
 QString ProviderRegistry::apiKey(const QString &provider) const {
     const QString key = settingsKeyForProvider(provider);
     if (key.isEmpty()) return {};
-    return QSettings(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid")).value(key).toString();
+    return SecureSettings::value(key);
 }
 
 void ProviderRegistry::setApiKey(const QString &provider, const QString &value) {
     const QString key = settingsKeyForProvider(provider);
     if (key.isEmpty()) return;
-    QSettings s(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
-    s.setValue(key, value);
-    s.sync();
+    SecureSettings::setValue(key, value);
     if (auto *p = providerByName(provider)) {
         p->recheckAvailability();
         if (p->isAvailable() && !p->isEnabled()) {
@@ -127,13 +124,11 @@ void ProviderRegistry::setApiKey(const QString &provider, const QString &value) 
 }
 
 QString ProviderRegistry::setting(const QString &key) const {
-    return QSettings(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid")).value(key).toString();
+    return SecureSettings::value(key);
 }
 
 void ProviderRegistry::setSetting(const QString &key, const QString &value) {
-    QSettings s(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
-    s.setValue(key, value);
-    s.sync();
+    SecureSettings::setValue(key, value);
     recheckAll();
     if (auto *p = providerByName(QStringLiteral("OpenCode"))) {
         if (p->isEnabled())

@@ -1,6 +1,7 @@
 #include "minimaxprovider.h"
 
-#include <QSettings>
+#include "securesettings.h"
+
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QDebug>
@@ -24,7 +25,7 @@ void MiniMaxProvider::recheckAvailability() {
 }
 
 QString MiniMaxProvider::apiKey() const {
-    return QSettings("kde-cuotas", "plasmoid").value("minimax_api_key").toString();
+    return SecureSettings::value("minimax_api_key");
 }
 
 QUrl MiniMaxProvider::requestUrl() const {

@@ -24,6 +24,13 @@ Item {
             text: i18n("Enable providers you use. API-key providers need a key; CLI providers need the local CLI installed and signed in. Disabled providers stay out of the panel popup.")
         }
 
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            visible: true
+            type: Kirigami.MessageType.Warning
+            text: i18n("Credentials are stored in a config file with restrictive permissions (0600). For maximum security, use a dedicated user account and avoid sharing your home directory.")
+        }
+
         // ── Per-provider enable + credentials ──────────────────────────
         Repeater {
             model: ProviderRegistry.providers

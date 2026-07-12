@@ -1,6 +1,7 @@
 #include "zaiprovider.h"
 
-#include <QSettings>
+#include "securesettings.h"
+
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QDebug>
@@ -24,7 +25,7 @@ void ZaiProvider::recheckAvailability() {
 }
 
 QString ZaiProvider::apiKey() const {
-    return QSettings("kde-cuotas", "plasmoid").value("zai_api_key").toString();
+    return SecureSettings::value("zai_api_key");
 }
 
 QUrl ZaiProvider::requestUrl() const {

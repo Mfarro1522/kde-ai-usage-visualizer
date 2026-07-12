@@ -4,7 +4,8 @@
 #include <QDir>
 #include <QStandardPaths>
 #include <QCoreApplication>
-#include <QSettings>
+
+#include "securesettings.h"
 
 Provider::Provider(const QString &name, QObject *parent)
     : QObject(parent), m_name(name)
@@ -14,9 +15,8 @@ Provider::Provider(const QString &name, QObject *parent)
     slug.replace(QLatin1Char('.'), QLatin1String());
     slug.replace(QLatin1Char(' '), QLatin1String("_"));
     const QString key = QStringLiteral("provider_enabled_%1").arg(slug);
-    QSettings s(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
-    if (s.contains(key))
-        m_enabled = s.value(key, true).toBool();
+    if (SecureSettings::contains(key))
+        m_enabled = SecureSettings::valueBool(key, true);
 }
 
 QString Provider::displayName() const {
@@ -87,18 +87,14 @@ void Provider::setEnabled(bool on) {
         QString slug = m_name.toLower();
         slug.replace(QLatin1Char('.'), QLatin1String());
         slug.replace(QLatin1Char(' '), QLatin1String("_"));
-        QSettings s(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
-        s.setValue(QStringLiteral("provider_enabled_%1").arg(slug), on);
-        s.sync();
+        SecureSettings::setValue(QStringLiteral("provider_enabled_%1").arg(slug), on);
         return;
     }
     m_enabled = on;
     QString slug = m_name.toLower();
     slug.replace(QLatin1Char('.'), QLatin1String());
     slug.replace(QLatin1Char(' '), QLatin1String("_"));
-    QSettings s(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
-    s.setValue(QStringLiteral("provider_enabled_%1").arg(slug), on);
-    s.sync();
+    SecureSettings::setValue(QStringLiteral("provider_enabled_%1").arg(slug), on);
     emit enabledChanged();
     emit changed();
 }
@@ -108,12 +104,11 @@ void Provider::reloadEnabledFromSettings() {
     slug.replace(QLatin1Char('.'), QLatin1String());
     slug.replace(QLatin1Char(' '), QLatin1String("_"));
     const QString key = QStringLiteral("provider_enabled_%1").arg(slug);
-    QSettings s(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
     // Force re-read from disk (Settings dialog writes in another process)
-    s.sync();
-    if (!s.contains(key))
+    SecureSettings::sync();
+    if (!SecureSettings::contains(key))
         return;
-    const bool on = s.value(key, true).toBool();
+    const bool on = SecureSettings::valueBool(key, true);
     if (m_enabled == on)
         return;
     m_enabled = on;

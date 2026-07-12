@@ -1,7 +1,8 @@
 #include "opencodeprovider.h"
 #include "util.h"
 
-#include <QSettings>
+#include "securesettings.h"
+
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -21,13 +22,11 @@ OpenCodeProvider::OpenCodeProvider(QObject *parent)
 }
 
 QString OpenCodeProvider::cookie() const {
-    return QSettings(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"))
-        .value(QStringLiteral("opencode_cookie")).toString();
+    return SecureSettings::value(QStringLiteral("opencode_cookie"));
 }
 
 QString OpenCodeProvider::workspaceId() const {
-    return QSettings(QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"))
-        .value(QStringLiteral("opencode_workspace_id")).toString();
+    return SecureSettings::value(QStringLiteral("opencode_workspace_id"));
 }
 
 void OpenCodeProvider::recheckAvailability() {
