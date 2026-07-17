@@ -1,11 +1,12 @@
 import QtQuick
+import org.kde.kirigami as Kirigami
 
 // Text / block / braille style meters
 Item {
     id: root
     property real fraction: 0
-    property color accent: "#7A69DB"
-    property color muted: Qt.rgba(1, 1, 1, 0.35)
+    property color accent: Kirigami.Theme.highlightColor
+    property color muted: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.35)
     property int cells: 10
     // "blocks" | "hash" | "dots" | "braille" | "bar"
     property string style: "blocks"

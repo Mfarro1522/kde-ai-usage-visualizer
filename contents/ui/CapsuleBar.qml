@@ -1,13 +1,14 @@
 import QtQuick
+import org.kde.kirigami as Kirigami
 
 // Capsule-shaped horizontal progress bar (CodexBar-style).
-// fraction: 0..1, accent: brand color, track: dimmed bg.
+// fraction: 0..1, accent: brand color, track: theme-aware dimmed bg.
 Item {
     id: capsule
 
     property real fraction: 0.0
-    property color accent: "#7A69DB"
-    property color track: Qt.rgba(1, 1, 1, 0.22)
+    property color accent: Kirigami.Theme.highlightColor
+    property color track: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
 
     implicitHeight: 6
 

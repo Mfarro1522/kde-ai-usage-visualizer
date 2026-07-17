@@ -251,7 +251,7 @@ Item {
                        ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.08)
                        : Qt.rgba(0.5, 0.5, 0.5, 0.08)
                 radius: 8
-                border.color: page.paletteMode ? Kirigami.Theme.highlightColor : Qt.rgba(1, 1, 1, 0.08)
+                border.color: page.paletteMode ? Kirigami.Theme.highlightColor : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
                 border.width: 1
             }
 

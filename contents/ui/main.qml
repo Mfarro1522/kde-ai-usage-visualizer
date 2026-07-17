@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasmoid
@@ -192,28 +193,38 @@ PlasmoidItem {
             }
         }
 
-        MouseArea {
-            id: mouseArea
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-            onClicked: (mouse) => {
-                if (mouse.button === Qt.MiddleButton)
-                    ProviderRegistry.refreshAll()
-                else
-                    root.expanded = !root.expanded
-            }
-        }
-
+        // Tooltip + click handling. PlasmaCore.ToolTipArea is the outer
+        // wrapper that owns hover detection and shows the tooltip (works on
+        // every Plasma 6 version — unlike PlasmoidItem.toolTipSubText which
+        // was missing on 6.7.x). MouseArea is nested inside for clicks;
+        // ToolTipArea uses filtersChildMouseEvents so it still sees the hover.
         PlasmaCore.ToolTipArea {
             anchors.fill: parent
-            mainText: compact.provider ? compact.provider.name : i18n("AI Usage Visualizer")
             subText: {
-                if (!compact.provider) return i18n("No provider")
-                if (compact.firstLimit)
-                    return Math.round(compact.firstLimit.remainingPercent) + i18n("% left")
-                            + (compact.firstLimit.resetDescription ? "\n" + compact.firstLimit.resetDescription : "")
-                return compact.provider.statusMessage || i18n("No data")
+                const p = compact.provider
+                if (!p) return i18n("No provider")
+                const lims = p.limits
+                if (!lims || lims.length === 0)
+                    return p.statusMessage || i18n("No data")
+                const lines = []
+                for (let i = 0; i < lims.length; ++i) {
+                    const l = lims[i]
+                    lines.push((l.label || "?") + ": " + Math.round(l.remainingPercent) + i18n("% left"))
+                }
+                return lines.join("\n")
+            }
+
+            MouseArea {
+                id: mouseArea
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.MiddleButton)
+                        ProviderRegistry.refreshAll()
+                    else
+                        root.expanded = !root.expanded
+                }
             }
         }
     }
@@ -248,16 +259,8 @@ PlasmoidItem {
             }
         }
 
-        Rectangle {
-            anchors.fill: parent
-            color: Kirigami.Theme.backgroundColor
-            border.color: cfg.show_border !== false
-                          ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
-                          : "transparent"
-            border.width: 1
-            radius: cfg.card_radius || 10
-            opacity: 0.97
-        }
+        // No solid background here — Plasma draws the native translucent
+        // Breeze dialog/panel chrome behind fullRepresentation.
 
         ColumnLayout {
             id: contentColumn
@@ -393,7 +396,44 @@ PlasmoidItem {
                 spacing: 8
                 visible: cfg.expanded_show_footer !== false
 
-                PlasmaComponents.Button {
+                // Translucent button matching the card language: subtle
+                // text-color wash at rest, highlight tint on hover/press.
+                // This avoids the flat grey pill look of PlasmaComponents.Button
+                // sitting on a glassy surface.
+                component GlassButton: Button {
+                    id: gb
+                    property color iconCol: Kirigami.Theme.textColor
+                    padding: 8
+                    contentItem: RowLayout {
+                        spacing: 4
+                        Kirigami.Icon {
+                            visible: !!gb.icon.name && gb.icon.name.length > 0
+                            Layout.preferredWidth: 16
+                            Layout.preferredHeight: 16
+                            color: gb.pressed ? Kirigami.Theme.highlightedTextColor
+                                  : (gb.hovered ? Kirigami.Theme.highlightColor : gb.iconCol)
+                            source: gb.icon.name
+                        }
+                        Label {
+                            text: gb.text
+                            color: gb.pressed ? Kirigami.Theme.highlightedTextColor
+                                  : (gb.hovered ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor)
+                            font.weight: Font.Medium
+                        }
+                    }
+                    background: Rectangle {
+                        radius: 6
+                        color: gb.pressed
+                               ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.35)
+                               : (gb.hovered
+                                  ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.18)
+                                  : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08))
+                        border.width: 1
+                        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, gb.hovered ? 0.25 : 0.12)
+                    }
+                }
+
+                GlassButton {
                     text: i18n("Refresh")
                     icon.name: "view-refresh"
                     onClicked: ProviderRegistry.refreshAll()
@@ -401,8 +441,9 @@ PlasmoidItem {
 
                 Item { Layout.fillWidth: true }
 
-                PlasmaComponents.Button {
+                GlassButton {
                     text: i18n("Settings…")
+                    icon.name: "configure"
                     onClicked: {
                         const action = Plasmoid.internalAction("configure")
                         if (action)

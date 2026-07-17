@@ -1,11 +1,12 @@
 import QtQuick
+import org.kde.kirigami as Kirigami
 
 // Unified meter: bar | circle | text | ascii | blocks | dots | braille | minimal
 Item {
     id: root
 
     property real fraction: 0
-    property color accent: "#7A69DB"
+    property color accent: Kirigami.Theme.highlightColor
     property string style: "bar"
     property int barHeight: 6
     property int circleSize: 18
