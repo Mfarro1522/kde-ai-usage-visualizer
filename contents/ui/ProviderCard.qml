@@ -34,9 +34,16 @@ Rectangle {
     implicitHeight: col.implicitHeight + (dense ? 16 : 32)
     radius: cardRadius
     opacity: isUnavailable ? 0.75 : 1.0
-    color: Qt.darker(Kirigami.Theme.backgroundColor, isSelected ? 1.05 : 1.10)
-    border.color: isSelected ? brand
-                  : (showBorder ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+    // Use the theme's alternate surface color so nested cards read as a distinct
+    // surface WITHOUT assuming a light or dark theme. When selected, tint with
+    // the theme's highlight color so the selection state is theme-aware too.
+    color: isSelected
+           ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.15)
+           : Kirigami.Theme.alternateBackgroundColor
+    border.color: isSelected ? Kirigami.Theme.highlightColor
+                  : (showBorder
+                     ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
+                     : "transparent")
     border.width: isSelected ? 2 : (showBorder ? 1 : 0)
 
     ColumnLayout {
