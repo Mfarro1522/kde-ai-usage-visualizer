@@ -34,12 +34,11 @@ Rectangle {
     implicitHeight: col.implicitHeight + (dense ? 16 : 32)
     radius: cardRadius
     opacity: isUnavailable ? 0.75 : 1.0
-    // Use the theme's alternate surface color so nested cards read as a distinct
-    // surface WITHOUT assuming a light or dark theme. When selected, tint with
-    // the theme's highlight color so the selection state is theme-aware too.
+    // Semi-transparent surfaces so the Plasma dialog blur shows through.
+    // Selection uses highlight tint; idle cards use a light text-color wash.
     color: isSelected
-           ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.15)
-           : Kirigami.Theme.alternateBackgroundColor
+           ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.18)
+           : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06)
     border.color: isSelected ? Kirigami.Theme.highlightColor
                   : (showBorder
                      ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
@@ -78,8 +77,10 @@ Rectangle {
                 visible: card.isUnavailable || card.isError || (!card.hasData && card.st === 0)
                 radius: 4
                 color: card.isUnavailable
-                       ? Qt.rgba(0.5, 0.5, 0.6, 0.35)
-                       : (card.isError ? Qt.rgba(0.9, 0.3, 0.3, 0.35) : Qt.rgba(0.4, 0.5, 0.9, 0.3))
+                       ? Qt.rgba(Kirigami.Theme.disabledTextColor.r, Kirigami.Theme.disabledTextColor.g, Kirigami.Theme.disabledTextColor.b, 0.25)
+                       : (card.isError
+                          ? Qt.rgba(Kirigami.Theme.negativeTextColor.r, Kirigami.Theme.negativeTextColor.g, Kirigami.Theme.negativeTextColor.b, 0.25)
+                          : Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.25))
                 implicitHeight: chipLabel.implicitHeight + 4
                 implicitWidth: Math.min(chipLabel.implicitWidth + 10, 200)
                 Label {
@@ -92,6 +93,9 @@ Rectangle {
                              : i18n("Coming soon"))
                           : (card.isError ? i18n("Error") : i18n("Loading…"))
                     font.pixelSize: Kirigami.Theme.smallFont.pixelSize - 1
+                    color: card.isUnavailable
+                           ? Kirigami.Theme.disabledTextColor
+                           : (card.isError ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor)
                     elide: Text.ElideRight
                 }
             }

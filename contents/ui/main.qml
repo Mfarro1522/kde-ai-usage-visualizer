@@ -248,17 +248,8 @@ PlasmoidItem {
             }
         }
 
-        Rectangle {
-            anchors.fill: parent
-            // Solid background that follows the active Plasma theme (light or dark).
-            // No opacity/translucency — matches native KDE dialogs/popups.
-            color: Kirigami.Theme.backgroundColor
-            border.color: cfg.show_border !== false
-                          ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
-                          : "transparent"
-            border.width: 1
-            radius: cfg.card_radius || 10
-        }
+        // No solid background here — Plasma draws the native translucent
+        // Breeze dialog/panel chrome behind fullRepresentation.
 
         ColumnLayout {
             id: contentColumn

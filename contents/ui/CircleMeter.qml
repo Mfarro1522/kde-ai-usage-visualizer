@@ -1,11 +1,12 @@
 import QtQuick
+import org.kde.kirigami as Kirigami
 
 // Circular ring progress. fraction 0..1
 Item {
     id: root
     property real fraction: 0
-    property color accent: "#7A69DB"
-    property color track: Qt.rgba(1, 1, 1, 0.18)
+    property color accent: Kirigami.Theme.highlightColor
+    property color track: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
     property real lineWidth: 3
     property bool showPercent: false
     property color textColor: accent
