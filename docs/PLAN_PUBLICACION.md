@@ -12,9 +12,9 @@ pública.
 
 | Antes | Después |
 |-------|---------|
-| Plasmoid Id `org.kde.cuotas` | `io.github.Mfarro1522.aiusage` |
-| QML module `org.kde.cuotas` | `io.github.Mfarro1522.aiusage` |
-| QML install path `org/kde/cuotas` | `io/github/Mfarro1522/aiusage` |
+| Plasmoid Id `org.kde.cuotas` | `io.github.mfarro1522.aiusage` |
+| QML module `org.kde.cuotas` | `io.github.mfarro1522.aiusage` |
+| QML install path `org/kde/cuotas` | `io/github/mfarro1522/aiusage` |
 | CMake target `kde_cuotas_qmlplugin` | `aiusage_qmlplugin` |
 | QSettings org `kde-cuotas` | `aiusage` |
 | Config file `~/.config/kde-cuotas/plasmoid.conf` | `~/.config/aiusage/plasmoid.conf` |
@@ -35,6 +35,8 @@ reservado para proyectos oficiales de KDE y se rechaza en revisión.
 - [x] **0.2 NOTICE de marcas** — disclaimer de fair use sobre logos de marca
 - [x] **0.3 Licensing dual** — code MIT, UI assets CC-BY-SA 4.0
 - [x] **0.4 Verificar build limpio** tras el rename
+- [x] **0.5 Lowercase del namespace** — AppStream exige rDNS en minúsculas;
+  `Mfarro1522` → `mfarro1522` en todo el namespace (commit conjunto con Fase 1)
 
 **Archivos tocados en 0.1:**
 - `CMakeLists.txt`, `src/CMakeLists.txt`, `src/qmldir`
@@ -47,20 +49,29 @@ reservado para proyectos oficiales de KDE y se rechaza en revisión.
 
 ## Fase 1 — Listo para KDE Store (3-5 días)
 
-- [ ] **1.1 Metainfo AppStream** — `io.github.Mfarro1522.aiusage.metainfo.xml`
-  completo con `<id>`, `<name>`, `<summary>`, `<description>`, `<screenshots>`,
-  `<releases>`, `<content_rating>`, `<provides>`
-- [ ] **1.2 Icono propio** — SVG escalable + PNGs 32/48/64/128 en
-  `share/icons/hicolor/*/apps/`
-- [ ] **1.3 Screenshots** — 3-4 capturas (panel compact, popup cards, config,
-  un tema) con captions en `metainfo.xml`
-- [ ] **1.4 CHANGELOG.md** + tag `v0.3.0` + GitHub Release
-- [ ] **1.5 Tests mínimos** — `enable_testing()`, 3-5 unit tests sobre los
-  parsers JSON de Z.ai / MiniMax / Codex con respuestas fixture
-- [ ] **1.6 README expandido** — screenshots embebidos, sección Privacy,
-  FAQ, Troubleshooting, badges de build
-- [ ] **1.7 Empaquetado GHNS** — script que genere tarball válido para
-  Discover (`kpackagetool6 -t Plasma/Applet`)
+- [x] **1.1 Metainfo AppStream** — `io.github.mfarro1522.aiusage.metainfo.xml`
+  completo con `<id>`, `<name>`, `<summary>`, `<description>`, `<keywords>`,
+  `<releases>`, `<content_rating>`. `appstreamcli validate` pasa (0 errores,
+  solo warnings `url-not-reachable` por no tener red aquí).
+- [x] **1.2 Icono propio** — SVG escalable + PNGs 32/48/64/128 en
+  `resources/icons/hicolor/{scalable,32x32,...}/apps/`, instalados bajo
+  `${KDE_INSTALL_ICONDIR}/hicolor`. `metadata.json` actualizado para
+  referenciarlo.
+- [ ] **1.3 Screenshots** — **DEFERRED**. Se generan con Plasma corriendo
+  y datos reales antes del submit final a KDE Store. Los mockups SVG no
+  son aceptados por los reviewers.
+- [x] **1.4 CHANGELOG.md** — formato Keep a Changelog con releases 0.1.0 /
+  0.2.0 / 0.3.0. Tag `v0.3.0` al final de Fase 1.
+- [x] **1.5 Tests mínimos** — `tests/test_parsers.cpp` cubre Z.ai + MiniMax
+  (8 casos: parsing happy path, non-TOKENS_LIMIT skip, clamp, payload
+  malformado, fallback de modelo, status unlimited). `ctest` pasa 2/2
+  (incluye el appstreamtest automático de KDE).
+- [x] **1.6 README expandido** — badges de license/Plasma/tests, tabla
+  de providers con setup, sección Privacy, Troubleshooting, FAQ, badges.
+- [x] **1.7 Empaquetado GHNS** — `scripts/package-plasmoid.sh` genera
+  `dist/io.github.mfarro1522.aiusage-<version>.tar.gz` válido para
+  `kpackagetool6 -i` y para subir a KDE Store. Verificado: instala
+  correctamente en `~/.local/share/plasma/plasmoids/`.
 
 ---
 

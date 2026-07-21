@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component type="addon">
+  <id>io.github.mfarro1522.aiusage</id>
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.mfarro1522">
+    <name translate="no">mfarro1522</name>
+  </developer>
+  <name>AI Usage Visualizer</name>
+  <name xml:lang="es" translate="no">Visualizador de uso de IA</name>
+  <summary>Live meters for your AI coding-plan quotas on the KDE Plasma panel</summary>
+  <summary xml:lang="es">Medidores en vivo de tus cuotas de AI coding-plan en el panel de KDE Plasma</summary>
+  <description>
+    <p>
+      AI Usage Visualizer is a Plasma 6 panel widget that shows live usage
+      meters for the AI coding-plan services you actually use, instead of
+      making you open a browser tab to check your rate limits.
+    </p>
+    <p>
+      Most quota tools are macOS-only or miss the APIs that matter on Linux.
+      This widget is native to KDE Plasma 6: panel meters, popup cards,
+      theming and the providers that others skip — Z.ai, MiniMax,
+      Antigravity, OpenCode — plus Codex and Claude Code via their local
+      CLIs.
+    </p>
+    <ul>
+      <li>Multiple panel styles: bar, circle, text and ASCII meters.</li>
+      <li>Popup views: cards, dense list, circle grid, ASCII dashboard.</li>
+      <li>Color modes: brand colors, palette families (pastel, neon, ocean…), or follow the Plasma theme.</li>
+      <li>Per-provider enable/disable with auto-detection of installed CLIs.</li>
+      <li>API-key providers (Z.ai, MiniMax) and CLI/session providers (Claude, Codex, Antigravity, OpenCode).</li>
+    </ul>
+    <p>
+      Credentials are stored in a config file with restrictive 0600
+      permissions. For maximum security on shared systems, use a dedicated
+      user account and avoid sharing your home directory.
+    </p>
+  </description>
+  <keywords>
+    <keyword>plasma</keyword>
+    <keyword>kde</keyword>
+    <keyword>plasmoid</keyword>
+    <keyword>panel</keyword>
+    <keyword>widget</keyword>
+    <keyword>ai</keyword>
+    <keyword>quota</keyword>
+    <keyword>usage</keyword>
+    <keyword>rate-limit</keyword>
+    <keyword>coding-plan</keyword>
+    <keyword>tokens</keyword>
+    <keyword translate="no">z.ai</keyword>
+    <keyword translate="no">glm</keyword>
+    <keyword translate="no">minimax</keyword>
+    <keyword translate="no">claude</keyword>
+    <keyword translate="no">codex</keyword>
+    <keyword translate="no">antigravity</keyword>
+    <keyword translate="no">opencode</keyword>
+  </keywords>
+  <url type="homepage">https://github.com/mfarro1522/kde-ai-usage-visualizer</url>
+  <url type="bugtracker">https://github.com/mfarro1522/kde-ai-usage-visualizer/issues</url>
+  <url type="vcs-browser">https://github.com/mfarro1522/kde-ai-usage-visualizer</url>
+  <categories>
+    <category>System</category>
+  </categories>
+  <extends>plasmashell.desktop</extends>
+  <extends>org.kde.plasmashell</extends>
+  <custom>
+    <value key="KDE::matrix">#https://matrix.to/#/#kde-ai-usage:matrix.org</value>
+    <value key="KDE::copyright">Copyright © 2026 mauri (mfarro1522)</value>
+    <value key="KDE::irreversible">false</value>
+  </custom>
+  <releases>
+    <release version="0.3.0" type="stable" date="2026-07-21">
+      <description>
+        <p>First public beta. Renamed to io.github.mfarro1522.aiusage
+          namespace, dual license (code MIT / UI assets CC-BY-SA 4.0),
+          trademark NOTICE, and publication roadmap.</p>
+      </description>
+      <url>https://github.com/mfarro1522/kde-ai-usage-visualizer/releases/tag/v0.3.0</url>
+    </release>
+    <release version="0.2.0" type="stable" date="2026-07-11">
+      <description>
+        <p>Multi-provider support (Z.ai, MiniMax, Codex, Claude,
+          Antigravity, OpenCode), appearance system with bar/circle/text
+          /ASCII styles, color palettes, brand icons, and a security
+          audit with all 13 findings mitigated.</p>
+      </description>
+    </release>
+    <release version="0.1.0" type="development" date="2026-07-11">
+      <description>
+        <p>Initial PlanFuel Plasma 6 plasmoid for Z.ai + MiniMax quotas.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-info">mild</content_attribute>
+    <content_attribute id="money-purchasing">mild</content_attribute>
+  </content_rating>
+  <requires>
+    <display_length compare="ge">360</display_length>
+    <internet>first-run</internet>
+  </requires>
+  <suggests>
+    <id>io.github.antigravity.agy</id>
+  </suggests>
+</component>

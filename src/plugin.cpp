@@ -1,4 +1,4 @@
-// QML plugin: registers Provider / ProviderRegistry so `import io.github.Mfarro1522.aiusage` works.
+// QML plugin: registers Provider / ProviderRegistry so `import io.github.mfarro1522.aiusage` works.
 #include "provider.h"
 #include "providerregistry.h"
 #include "httpprovider.h"
@@ -14,7 +14,7 @@ class CuotasQmlPlugin : public QQmlExtensionPlugin {
     Q_PLUGIN_METADATA(IID QQmlExtensionInterface_iid)
 public:
     void registerTypes(const char *uri) override {
-        Q_ASSERT(QLatin1String(uri) == QLatin1String("io.github.Mfarro1522.aiusage"));
+        Q_ASSERT(QLatin1String(uri) == QLatin1String("io.github.mfarro1522.aiusage"));
 
         qRegisterMetaType<UsageLimit>("UsageLimit");
         qRegisterMetaType<UsageSnapshot>("UsageSnapshot");

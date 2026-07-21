@@ -52,15 +52,15 @@ QString Provider::brandIconPath() const {
     QStringList roots;
     QDir binDir(QCoreApplication::applicationDirPath());
     roots << binDir.absoluteFilePath("../resources");
-    roots << binDir.absoluteFilePath("../share/plasma/plasmoids/io.github.Mfarro1522.aiusage/resources");
+    roots << binDir.absoluteFilePath("../share/plasma/plasmoids/io.github.mfarro1522.aiusage/resources");
     roots << binDir.absoluteFilePath("resources");
     QString dataHome = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
-    roots << dataHome + "/plasma/plasmoids/io.github.Mfarro1522.aiusage/resources";
-    roots << QStringLiteral("/usr/share/plasma/plasmoids/io.github.Mfarro1522.aiusage/resources");
-    roots << QStringLiteral("/usr/local/share/plasma/plasmoids/io.github.Mfarro1522.aiusage/resources");
+    roots << dataHome + "/plasma/plasmoids/io.github.mfarro1522.aiusage/resources";
+    roots << QStringLiteral("/usr/share/plasma/plasmoids/io.github.mfarro1522.aiusage/resources");
+    roots << QStringLiteral("/usr/local/share/plasma/plasmoids/io.github.mfarro1522.aiusage/resources");
     const QStringList dataRoots = QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation);
     for (const QString &dr : dataRoots)
-        roots << dr + "/plasma/plasmoids/io.github.Mfarro1522.aiusage/resources";
+        roots << dr + "/plasma/plasmoids/io.github.mfarro1522.aiusage/resources";
 
     for (const QString &root : roots) {
         QDir d(root);

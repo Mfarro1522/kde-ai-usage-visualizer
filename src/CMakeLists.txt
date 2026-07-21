@@ -1,4 +1,4 @@
-# C++ providers + QML plugin for `import io.github.Mfarro1522.aiusage`
+# C++ providers + QML plugin for `import io.github.mfarro1522.aiusage`
 # Pure Qt — no Plasma C++ linkage required (works on any Plasma 6 + Qt 6.5 host).
 add_library(aiusage_qmlplugin SHARED
     provider.cpp

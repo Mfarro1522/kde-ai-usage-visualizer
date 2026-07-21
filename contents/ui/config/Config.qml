@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import io.github.Mfarro1522.aiusage
+import io.github.mfarro1522.aiusage
 
 Item {
     id: configPage

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  Icon for AI Usage Visualizer.
+  Concept: a panel gauge / usage meter — a circular dial with a fill bar
+  reaching ~70%, plus a stylized sparkline on the right suggesting
+  live data. Color follows the project's default accent (#7A69DB),
+  with a darker stroke for contrast on both light and dark themes.
+
+  SPDX-License-Identifier: CC-BY-SA-4.0
+  Copyright (c) 2026 mauri (Mfarro1522)
+-->
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 64 64"
+     width="64"
+     height="64">
+  <defs>
+    <!-- Subtle vertical gradient for the gauge fill -->
+    <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9B8AE6"/>
+      <stop offset="100%" stop-color="#7A69DB"/>
+    </linearGradient>
+    <linearGradient id="track" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4B4B55" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#2A2A33" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background rounded square (matches Plasma app icon style) -->
+  <rect x="2" y="2" width="60" height="60" rx="12" ry="12"
+        fill="none" stroke="#7A69DB" stroke-opacity="0.18" stroke-width="1"/>
+
+  <!-- Gauge track (background ring) — 270° arc starting at 135° -->
+  <path d="M 18 46 A 18 18 0 1 1 46 46"
+        fill="none" stroke="url(#track)" stroke-width="6"
+        stroke-linecap="round"/>
+
+  <!-- Gauge fill (~70% of the 270° arc) -->
+  <path d="M 18 46 A 18 18 0 1 1 48 31"
+        fill="none" stroke="url(#fill)" stroke-width="6"
+        stroke-linecap="round"/>
+
+  <!-- Needle tip dot for clarity at small sizes -->
+  <circle cx="48" cy="31" r="2.4" fill="#7A69DB"/>
+
+  <!-- Stylized sparkline (right side) suggesting live data -->
+  <polyline points="34,52 40,46 44,50 50,40 56,44"
+            fill="none" stroke="#3B82F6" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+
+  <!-- Center percentage tick -->
+  <text x="32" y="35"
+        font-family="sans-serif" font-size="11" font-weight="700"
+        text-anchor="middle" fill="#1f1f25">70</text>
+</svg>

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 # KDE AI Usage Visualizer — Plasma 6 plasmoid for AI coding-plan quotas
-project(kde-ai-usage-visualizer VERSION 0.2.0 LANGUAGES CXX)
+project(kde-ai-usage-visualizer VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,6 +9,8 @@ set(CMAKE_AUTOMOC ON)
 
 # ── Qt (required on every distro) ──────────────────────────────────────────
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Network Qml Quick Svg)
+# Qt6::Test is optional — tests are skipped silently if unavailable.
+find_package(Qt6Test QUIET)
 
 # ── ECM / KDE install dirs (optional; fall back to XDG-ish paths) ──────────
 find_package(ECM QUIET NO_MODULE)
@@ -90,18 +92,41 @@ function(planfuel_resolve_qmldir out_var)
 endfunction()
 
 planfuel_resolve_qmldir(PLANFUEL_QML_BASE)
-set(PLANFUEL_QML_INSTALL_DIR "${PLANFUEL_QML_BASE}/io/github/Mfarro1522/aiusage")
+set(PLANFUEL_QML_INSTALL_DIR "${PLANFUEL_QML_BASE}/io/github/mfarro1522/aiusage")
 message(STATUS "PlanFuel QML module install dir: ${PLANFUEL_QML_INSTALL_DIR}")
 
 add_subdirectory(src)
 
-set(PLASMOID_ID io.github.Mfarro1522.aiusage)
+set(PLASMOID_ID io.github.mfarro1522.aiusage)
 set(PLASMOID_DIR ${KDE_INSTALL_DATADIR}/plasma/plasmoids/${PLASMOID_ID})
 
 install(FILES package/metadata.json DESTINATION ${PLASMOID_DIR})
+# AppStream metainfo — fall back to ${KDE_INSTALL_DATADIR}/metainfo if ECM
+# didn't define the dir (portable across distros without ECM).
+if(NOT DEFINED KDE_INSTALL_METAINFODIR OR KDE_INSTALL_METAINFODIR STREQUAL "")
+    set(KDE_INSTALL_METAINFODIR "${KDE_INSTALL_DATADIR}/metainfo")
+endif()
+install(FILES package/io.github.mfarro1522.aiusage.metainfo.xml
+        DESTINATION ${KDE_INSTALL_METAINFODIR})
 install(DIRECTORY contents/
         DESTINATION ${PLASMOID_DIR}/contents
         PATTERN "*.qmlc" EXCLUDE
         PATTERN "*.jsc" EXCLUDE)
 install(DIRECTORY resources/
-        DESTINATION ${PLASMOID_DIR}/resources)
+        DESTINATION ${PLASMOID_DIR}/resources
+        PATTERN "icons" EXCLUDE)
+# App icon (hicolor) — fall back to ${KDE_INSTALL_DATADIR}/icons.
+if(NOT DEFINED KDE_INSTALL_ICONDIR OR KDE_INSTALL_ICONDIR STREQUAL "")
+    set(KDE_INSTALL_ICONDIR "${KDE_INSTALL_DATADIR}/icons")
+endif()
+install(DIRECTORY resources/icons/hicolor/
+        DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor)
+
+# ── Tests (optional — skipped if Qt6Test is unavailable) ───────────────────
+if(Qt6Test_FOUND)
+    message(STATUS "Qt6Test found — enabling parser unit tests")
+    enable_testing()
+    add_subdirectory(tests)
+else()
+    message(STATUS "Qt6Test not found — skipping unit tests")
+endif()

@@ -3,23 +3,23 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "mauri"
+                "Name": "mauri (Mfarro1522)"
             }
         ],
-        "Website": "https://github.com/Mfarro1522/kde-ai-usage-visualizer",
-        "BugUrl": "https://github.com/Mfarro1522/kde-ai-usage-visualizer/issues",
+        "Website": "https://github.com/mfarro1522/kde-ai-usage-visualizer",
+        "BugUrl": "https://github.com/mfarro1522/kde-ai-usage-visualizer/issues",
         "Categories": [
             "System Information"
         ],
         "Description": "KDE Plasma 6 AI coding-plan usage visualizer — Z.ai, MiniMax, Claude, Codex, Antigravity, OpenCode quotas on your panel.",
         "Description[es]": "Visualizador de cuotas de coding plans de IA para Plasma 6 — Z.ai, MiniMax, Claude, Codex, Antigravity y OpenCode en el panel.",
         "EnabledByDefault": true,
-        "Icon": "preferences-system-network",
-        "Id": "io.github.Mfarro1522.aiusage",
+        "Icon": "io.github.mfarro1522.aiusage",
+        "Id": "io.github.mfarro1522.aiusage",
         "License": "MIT",
         "Name": "AI Usage Visualizer",
         "Name[es]": "Visualizador de uso de IA",
-        "Version": "0.2.0"
+        "Version": "0.3.0"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-MainScript": "ui/main.qml"

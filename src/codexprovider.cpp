@@ -75,7 +75,7 @@ void CodexProvider::refresh() {
 
 void CodexProvider::onStarted() {
     QJsonObject clientInfo{{QStringLiteral("name"), QStringLiteral("planfuel")},
-                           {QStringLiteral("version"), QStringLiteral("0.1.0")}};
+                           {QStringLiteral("version"), QStringLiteral("0.3.0")}};
     QJsonObject params{{QStringLiteral("clientInfo"), clientInfo}};
     m_initId = m_nextId++;
     sendJson({{QStringLiteral("id"), m_initId},

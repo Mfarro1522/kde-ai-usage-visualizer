@@ -19,6 +19,9 @@ prefix.sh
 prefix.sh.fish
 ecm_uninstall.cmake
 
+# Packaging artifacts (from scripts/package-plasmoid.sh)
+dist/
+
 # IDE / editor
 .idea/
 .vscode/
