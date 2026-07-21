@@ -12,6 +12,7 @@ set(PARSER_TEST_SOURCES
     ${CMAKE_SOURCE_DIR}/src/httpprovider.cpp
     ${CMAKE_SOURCE_DIR}/src/zaiprovider.cpp
     ${CMAKE_SOURCE_DIR}/src/minimaxprovider.cpp
+    ${CMAKE_SOURCE_DIR}/src/logging.cpp
 )
 
 add_executable(test_parsers ${PARSER_TEST_SOURCES})

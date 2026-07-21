@@ -1,10 +1,10 @@
 #include "minimaxprovider.h"
 
 #include "securesettings.h"
+#include "logging.h"
 
 #include <QJsonObject>
 #include <QJsonArray>
-#include <QDebug>
 
 MiniMaxProvider::MiniMaxProvider(QObject *parent)
     : HttpProvider(QStringLiteral("MiniMax"), parent)
@@ -97,6 +97,6 @@ UsageSnapshot MiniMaxProvider::parseResponse(const QJsonDocument &doc) {
     snapshot.limits.append(buildLimit(QStringLiteral("Weekly"),
         "current_weekly_remaining_percent", "current_weekly_status", "weekly_end_time"));
 
-    qDebug() << "MiniMaxProvider: parsed" << snapshot.limits.size() << "limits";
+    qCDebug(aiUsage) << "MiniMaxProvider: parsed" << snapshot.limits.size() << "limits";
     return snapshot;
 }

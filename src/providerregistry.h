@@ -5,6 +5,9 @@
 
 #include "provider.h"
 
+class QFileSystemWatcher;
+class QTimer;
+
 /// Holds all providers; exposes enabled subset + settings helpers to QML.
 class ProviderRegistry : public QObject {
     Q_OBJECT
@@ -37,8 +40,18 @@ public:
 
 signals:
     void providersChanged();
+    /// Emitted when the settings file changes on disk (written by the
+    /// Settings dialog in another process). QML should call
+    /// syncEnabledFromSettings() in response — the registry debounces
+    /// multiple rapid notifications internally.
+    void settingsChangedExternally();
 
 private:
     void autoEnableAvailable();
+    void setupSettingsWatcher();
+    void onSettingsDirChanged();
+
     QList<Provider *> m_providers;
+    QFileSystemWatcher *m_settingsWatcher = nullptr;
+    QTimer *m_settingsDebounce = nullptr;
 };

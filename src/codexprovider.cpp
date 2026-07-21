@@ -26,18 +26,23 @@ CodexProvider::~CodexProvider() {
 void CodexProvider::recheckAvailability() {
     const QString bin = findExecutableExtra(QStringLiteral("codex"));
     const QString auth = QDir::homePath() + QStringLiteral("/.codex/auth.json");
-    const bool ok = !bin.isEmpty() && (fileExists(auth) || !bin.isEmpty());
-    setAvailable(!bin.isEmpty());
+
     if (bin.isEmpty()) {
+        // No CLI on PATH / safe extra dirs → provider can't run at all.
+        setAvailable(false);
         setState(ProviderState::Unavailable);
         setStatusMessage(QStringLiteral("Install Codex CLI to enable"));
-    } else if (!fileExists(auth)) {
-        setAvailable(true); // CLI present; may still work via app-server login
-        setStatusMessage(QStringLiteral("CLI found — sign in with `codex` if needed"));
-    } else {
-        setStatusMessage({});
+        return;
     }
-    Q_UNUSED(ok);
+
+    // CLI present. It may still need `codex login` to populate auth.json,
+    // but we surface that as a soft status rather than marking unavailable,
+    // because some app-server flows authenticate without that file.
+    setAvailable(true);
+    if (!fileExists(auth))
+        setStatusMessage(QStringLiteral("CLI found — sign in with `codex` if needed"));
+    else
+        setStatusMessage({});
 }
 
 void CodexProvider::refresh() {

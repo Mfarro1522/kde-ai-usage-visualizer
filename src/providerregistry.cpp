@@ -7,6 +7,12 @@
 #include "opencodeprovider.h"
 
 #include "securesettings.h"
+#include "logging.h"
+
+#include <QFileSystemWatcher>
+#include <QTimer>
+#include <QFileInfo>
+#include <QDir>
 
 static ProviderRegistry *g_instance = nullptr;
 
@@ -42,7 +48,48 @@ ProviderRegistry::ProviderRegistry(QObject *parent)
     }
 
     autoEnableAvailable();
+    setupSettingsWatcher();
     g_instance = this;
+}
+
+void ProviderRegistry::setupSettingsWatcher() {
+    // QSettings does an atomic rename on save: it writes plasmoid.conf.NEW
+    // and renames over plasmoid.conf. Watching the file itself therefore
+    // stops firing after the first save. Watch the parent directory instead
+    // and react to any change inside it.
+    const QString cfgPath = SecureSettings::path();
+    if (cfgPath.isEmpty()) {
+        qCWarning(aiUsage) << "ProviderRegistry: cannot resolve settings path,"
+                           << "external settings changes will not be detected";
+        return;
+    }
+    const QString dir = QFileInfo(cfgPath).absolutePath();
+
+    m_settingsWatcher = new QFileSystemWatcher(this);
+    m_settingsWatcher->addPath(dir);
+
+    // QFileSystemWatcher often emits directoryChanged twice in quick
+    // succession (once for the temp file, once for the rename). Debounce
+    // to a single notification 200ms after the last event.
+    m_settingsDebounce = new QTimer(this);
+    m_settingsDebounce->setSingleShot(true);
+    m_settingsDebounce->setInterval(200);
+
+    connect(m_settingsWatcher, &QFileSystemWatcher::directoryChanged,
+            this, &ProviderRegistry::onSettingsDirChanged);
+    connect(m_settingsDebounce, &QTimer::timeout, this, [this]() {
+        // Before notifying, confirm our target file actually changed —
+        // other writes in the directory are none of our business.
+        syncEnabledFromSettings();
+        emit settingsChangedExternally();
+    });
+
+    qCDebug(aiUsage) << "ProviderRegistry: watching" << dir << "for settings changes";
+}
+
+void ProviderRegistry::onSettingsDirChanged() {
+    if (m_settingsDebounce)
+        m_settingsDebounce->start();
 }
 
 void ProviderRegistry::autoEnableAvailable() {

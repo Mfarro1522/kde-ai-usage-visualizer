@@ -63,6 +63,7 @@ class Provider : public QObject {
     Q_PROPERTY(QColor accentColor READ accentColor CONSTANT)
     Q_PROPERTY(int state READ stateInt NOTIFY stateChanged)
     Q_PROPERTY(QList<UsageLimit> limits READ limits NOTIFY dataChanged)
+    Q_PROPERTY(QDateTime lastUpdated READ lastUpdated NOTIFY dataChanged)
     Q_PROPERTY(bool enabled READ isEnabled WRITE setEnabled NOTIFY enabledChanged)
     Q_PROPERTY(bool available READ isAvailable NOTIFY availabilityChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
@@ -78,6 +79,7 @@ public:
     ProviderState state() const { return m_state; }
     int stateInt() const { return static_cast<int>(m_state); }
     QList<UsageLimit> limits() const;
+    QDateTime lastUpdated() const { return m_snapshot.timestamp; }
 
     bool isEnabled() const { return m_enabled; }
     void setEnabled(bool on);
@@ -109,6 +111,10 @@ protected:
     QColor m_accent = QColor("#7A69DB");
 
 private:
+    void loadCachedSnapshot();
+    void saveCachedSnapshot() const;
+    QString cachePath() const;
+
     QString m_name;
     ProviderState m_state = ProviderState::Loading;
     UsageSnapshot m_snapshot;

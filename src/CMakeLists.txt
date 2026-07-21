@@ -11,6 +11,7 @@ add_library(aiusage_qmlplugin SHARED
     opencodeprovider.cpp
     ptysession.cpp
     providerregistry.cpp
+    logging.cpp
     plugin.cpp
 )
 

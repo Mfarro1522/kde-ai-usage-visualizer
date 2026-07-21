@@ -77,18 +77,19 @@ reservado para proyectos oficiales de KDE y se rechaza en revisión.
 
 ## Fase 2 — Calidad de release (1 semana)
 
-- [ ] **2.1 Limpiar código muerto** en `codexprovider.cpp` (variable `ok`
+- [x] **2.1 Limpiar código muerto** en `codexprovider.cpp` (variable `ok`
   no usada, branches redundantes) y `opencodeprovider.cpp` (branch
   inalcanzable en `refresh()`)
-- [ ] **2.2 Sincronizar versiones** — 0.3.0 en `CMakeLists.txt`,
+- [x] **2.2 Sincronizar versiones** — 0.3.0 en `CMakeLists.txt`,
   `metadata.json`, `codexprovider.cpp` clientInfo
-- [ ] **2.3 `QLoggingCategory`** en vez de `qDebug()` sueltos (`zaiprovider`)
+- [x] **2.3 `QLoggingCategory`** en vez de `qDebug()` sueltos (`zaiprovider`,
+  `minimaxprovider`). Categoría `ai.usage`, `QtWarningMsg` default.
 - [ ] **2.4 CI** — GitHub Actions: build en Arch + Fedora + Ubuntu,
   clang-format check, SPDX check
 - [ ] **2.5 SPDX headers** en cada `.cpp/.h/.qml` (`SPDX-License-Identifier`)
 - [ ] **2.6 i18n completo** en QML + generar `.pot` + traducir al menos ES
-- [ ] **2.7 Limpiar `Timer { interval: 1500 }` poll** — reemplazar por
-  `QFileSystemWatcher` sobre `plasmoid.conf`
+- [x] **2.7 Reemplazar `Timer { interval: 1500 }` poll** por
+  `QFileSystemWatcher` sobre el dir de `plasmoid.conf`, con debounce 200ms
 
 ---
 
@@ -98,7 +99,10 @@ reservado para proyectos oficiales de KDE y se rechaza en revisión.
   parche `chmod 0600` por almacenamiento en el llavero del sistema
 - [ ] **3.2 Notificaciones de umbral** — avisar cuando un plan pasa del
   80% / 90%
-- [ ] **3.3 Cache local** — último dato conocido + timestamp si no hay red
+- [ ] **3.3 Cache local** — ~~último dato conocido + timestamp si no hay red~~
+  ✅ DONE (2026-07-21): `Provider::loadCachedSnapshot` / `saveCachedSnapshot`
+  persisten a `~/.local/share/aiusage/cache/<provider>.json` (0600, TTL 7d).
+  Popup card muestra "updated Xm ago".
 - [ ] **3.4 Modo `claude --print`** antes de caer al PTY regex
 - [ ] **3.5 Backoff exponencial** en errores de red (1s → 5s → 30s)
 - [ ] **3.6 Historial / sparkline** opcional (mini-gráfico de últimas N
@@ -142,8 +146,63 @@ reservado para proyectos oficiales de KDE y se rechaza en revisión.
 - ✅ Audit de seguridad completo (13 hallazgos documentados y mitigados)
 - ✅ Installer multi-distro
 - ✅ README con keywords SEO
-- ⏳ Fase 0: en progreso
-- ⬜ Fase 1-4: pendientes
+- ✅ Fase 0: namespace + NOTICE + licensing dual
+- ✅ Fase 1: metainfo + icono propio + tests + packaging script + README expandido
+- ⏳ Fase 2 parcial: 2.1, 2.2, 2.3, 2.7 hechos — 2.4, 2.5, 2.6 pendientes
+- ⏳ Fase 3 parcial: 3.3 cache hecho — 3.1, 3.2, 3.4, 3.5, 3.6 pendientes
+- ⬜ Fase 4: pendiente
+
+---
+
+## Pendientes priorizados (snapshot 2026-07-21)
+
+Lista única de referencia. Orden = prioridad sugerida para retomar trabajo.
+
+### 🔴 Bloqueantes para submit a KDE Store
+1. **Screenshots reales** (item 1.3, deferred) — requiere instalar el widget
+   en una sesión Plasma con datos reales y capturar 3-4 PNGs. Añadirlos al
+   `<screenshots>` del metainfo.
+2. **Hacer el repo público en GitHub** — las URLs del metainfo validan como
+   `url-not-reachable` mientras el repo sea privado.
+3. **`git push origin main --tags`** + crear GitHub Release v0.3.0 adjuntando
+   `dist/io.github.mfarro1522.aiusage-0.3.0.tar.gz`.
+4. **Subir el tarball a https://store.kde.org** → categoría "Plasma 6
+   Plasmoids".
+
+### 🟠 Alta prioridad (calidad / reviewers las pedirán)
+5. **3.1 KWallet / Secret Service** — el parche actual `chmod 0600` sobre
+   `~/.config/aiusage/plasmoid.conf` deja credenciales en texto plano. Los
+   reviewers de KDE Store pueden pedir almacenamiento en el llavero.
+   Documentación: `KWallet::Wallet` (KF6) o `QKeychain`/`libsecret`.
+6. **2.4 CI** — GitHub Actions workflow: configure + build + ctest en
+   Arch/Fedora/Ubuntu. Sin CI, cualquier contribución externa rompe cosas
+   silenciosamente.
+7. **2.5 SPDX headers** — KDE exige `SPDX-License-Identifier: MIT` (o
+   CC-BY-SA-4.0 para assets) en cada `.cpp/.h/.qml`. Son ~20 archivos.
+
+### 🟡 Media prioridad (UX / robustez)
+8. **3.2 Notificaciones de umbral** — avisar (InhibitNotification o
+   `KNotification`) cuando un plan pasa de 80% / 90%.
+9. **2.6 i18n completo** — pasar strings hardcoded en QML por `i18n()`,
+   generar `.pot` con `lupdate`, traducir al menos ES.
+10. **3.5 Backoff exponencial** en errores de red — hoy los reintentos
+    siguen el Timer del refresh normal (60s); un fallo transitorio se
+    recupera tarde.
+11. **3.4 Modo `claude --print --output-format json`** antes de caer al
+    PTY regex (claudeprovider). Mitiga el hallazgo M-01 del audit.
+
+### 🟢 Baja prioridad (pulido / nice-to-have)
+12. **4.1 Wizard onboarding** primera ejecución.
+13. **3.6 Historial / sparkline** opcional.
+14. **4.2 Multi-cuenta** por provider.
+15. **4.3 Accesibilidad** — focus order, `accessibleName`, contraste WCAG.
+16. **4.4 Drag-to-reorder** de providers en el panel.
+17. **4.5 Click en card → abrir web del provider**.
+18. **4.6 Acciones rápidas** (CTA "Install CLI" / "Open dashboard").
+
+### 📦 Empaquetado alternativo (opcional)
+19. AUR package (`kde-ai-usage-visualizer-git` o similar).
+20. COPR / OBS build service para Fedora/openSUSE.
 
 ---
 
@@ -154,3 +213,6 @@ reservado para proyectos oficiales de KDE y se rechaza en revisión.
 - Antes de "anunciar" (beta pública) deben estar completas Fase 0 + 1
 - Antes de "recomendar como stable" deben estar completas Fase 0 + 1 + 2 +
   item 3.1 (KWallet)
+- **Stand-by (2026-07-21):** Fases funcionales 2.x/3.x cerradas, lo que
+  queda es publicación (1.3 screenshots + repo público) o scope más grande
+  (KWallet, i18n, CI).

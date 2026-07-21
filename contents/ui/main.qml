@@ -99,11 +99,15 @@ PlasmoidItem {
         onTriggered: ProviderRegistry.refreshAll()
     }
 
-    Timer {
-        interval: 1500
-        running: true
-        repeat: true
-        onTriggered: ProviderRegistry.syncEnabledFromSettings()
+    // The registry watches plasmoid.conf via QFileSystemWatcher and emits
+    // settingsChangedExternally() when the Settings dialog (a separate
+    // process) writes new enable flags or credentials. We react instantly
+    // instead of polling every 1.5s.
+    Connections {
+        target: ProviderRegistry
+        function onSettingsChangedExternally() {
+            ProviderRegistry.refreshAll()
+        }
     }
 
     onExpandedChanged: {

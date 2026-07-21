@@ -8,7 +8,31 @@ For the publication roadmap across phases, see [docs/PLAN_PUBLICACION.md](docs/P
 
 ## [Unreleased]
 
-Placeholder for changes that land after the 0.3.0 tag.
+### Added
+- **Local cache of last successful reading** — each provider persists its
+  latest `UsageSnapshot` to `~/.local/share/aiusage/cache/<provider>.json`
+  (mode `0600`) and reloads it on startup. The panel now shows the last
+  known quota immediately on Plasma launch and during transient network
+  failures, instead of "—" until the next fetch lands. Cache entries older
+  than 7 days are rejected as stale.
+- **"Updated Xm ago" hint** in the popup card, sourced from the snapshot
+  timestamp, so the user can tell whether the number is fresh or carried
+  over.
+
+### Changed
+- **QFileSystemWatcher replaces the 1.5s poll** — the registry now watches
+  the settings directory for changes written by the Settings dialog (a
+  separate process) and refreshes within ~200ms, instead of polling every
+  1.5s indefinitely. Lower idle CPU, faster reaction to credential edits.
+- **QLoggingCategory `ai.usage`** replaces raw `qDebug()` calls in Z.ai
+  and MiniMax providers. Debug chatter (`parsed N limits`) is silenced in
+  release builds by default; warnings still surface normally. Filter via
+  `QT_LOGGING_RULES="ai.usage.debug=false"`.
+
+### Removed
+- **Dead code in Codex and OpenCode providers** — redundant variable
+  `ok` and unreachable `workspaceId+cookie` branch that could never fire
+  because the cookie-present path above it always returns.
 
 ## [0.3.0] — 2026-07-21
 

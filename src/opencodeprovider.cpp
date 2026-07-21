@@ -75,9 +75,6 @@ void OpenCodeProvider::refresh() {
         req.setRawHeader("Accept", "application/json, text/javascript, */*");
         req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                        QNetworkRequest::ManualRedirectPolicy);
-        QJsonObject body{{QStringLiteral("0"), QJsonObject{
-            {QStringLiteral("id"), QString::fromUtf8(kFnWorkspaces)},
-            {QStringLiteral("args"), QJsonArray{}}}}};
         // SolidStart-style server functions vary; try a simple form
         QByteArray payload = QJsonDocument(QJsonObject{
             {QStringLiteral("functionId"), QString::fromUtf8(kFnWorkspaces)}}).toJson();
@@ -108,11 +105,6 @@ void OpenCodeProvider::refresh() {
             }
             fetchSubscription(m.captured(0));
         });
-        return;
-    }
-
-    if (!workspaceId().isEmpty() && !cookie().isEmpty()) {
-        fetchSubscription(workspaceId());
         return;
     }
 

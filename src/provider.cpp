@@ -1,9 +1,13 @@
 #include "provider.h"
+#include "logging.h"
 
 #include <QFile>
 #include <QDir>
 #include <QStandardPaths>
 #include <QCoreApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
 
 #include "securesettings.h"
 
@@ -17,6 +21,12 @@ Provider::Provider(const QString &name, QObject *parent)
     const QString key = QStringLiteral("provider_enabled_%1").arg(slug);
     if (SecureSettings::contains(key))
         m_enabled = SecureSettings::valueBool(key, true);
+
+    // Pre-populate from on-disk cache so the panel shows the last known
+    // reading immediately on startup, instead of "—" until the first
+    // successful network round-trip lands. Loaded as Active so the UI
+    // does not flicker into the Unavailable state for one tick.
+    loadCachedSnapshot();
 }
 
 QString Provider::displayName() const {
@@ -121,6 +131,7 @@ void Provider::setSnapshot(const UsageSnapshot &snap) {
     setState(ProviderState::Active);
     setAvailable(true);
     setStatusMessage({});
+    saveCachedSnapshot();
     emit dataChanged();
     emit changed();
 }
@@ -144,4 +155,94 @@ void Provider::setStatusMessage(const QString &msg) {
     m_statusMessage = msg;
     emit statusMessageChanged();
     emit changed();
+}
+
+// ── On-disk cache of the last successful reading ───────────────────────────
+//
+// Purpose: show the last known quota value on startup / after a transient
+// network failure, instead of "—" until the next successful fetch lands.
+// Stored under GenericDataLocation (XDG_DATA_HOME) as JSON, one file per
+// provider. The cache is best-effort — any read/parse failure is silently
+// ignored and the provider simply starts empty.
+
+QString Provider::cachePath() const {
+    QString slug = m_name.toLower();
+    slug.replace(QLatin1Char('.'), QLatin1String());
+    slug.replace(QLatin1Char(' '), QLatin1String("_"));
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+                        + QStringLiteral("/aiusage/cache");
+    QDir().mkpath(dir);
+    return dir + QLatin1Char('/') + slug + QStringLiteral(".json");
+}
+
+void Provider::loadCachedSnapshot() {
+    QFile f(cachePath());
+    if (!f.open(QIODevice::ReadOnly)) return;
+
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+    if (!doc.isObject()) return;
+    const QJsonObject root = doc.object();
+
+    // Reject cache older than 7 days — better to show nothing than a stale
+    // number that misleads the user.
+    const QDateTime cachedAt = QDateTime::fromString(
+        root.value(QStringLiteral("timestamp")).toString(), Qt::ISODate);
+    if (!cachedAt.isValid()) return;
+    const qint64 ageDays = cachedAt.daysTo(QDateTime::currentDateTime());
+    if (ageDays > 7) {
+        qCDebug(aiUsage) << "Provider" << m_name << ": cache stale (" << ageDays << "days), ignoring";
+        return;
+    }
+
+    UsageSnapshot snap;
+    snap.timestamp = cachedAt;
+    const QJsonArray limits = root.value(QStringLiteral("limits")).toArray();
+    for (const QJsonValue &v : limits) {
+        const QJsonObject o = v.toObject();
+        UsageLimit lim;
+        lim.label = o.value(QStringLiteral("label")).toString();
+        lim.used = o.value(QStringLiteral("used")).toDouble();
+        lim.total = o.value(QStringLiteral("total")).toDouble();
+        lim.unit = o.value(QStringLiteral("unit")).toString();
+        lim.resetDescription = o.value(QStringLiteral("resetDescription")).toString();
+        // Sanity: don't load obviously bogus entries.
+        if (lim.label.isEmpty() || lim.total <= 0) continue;
+        snap.limits.append(lim);
+    }
+
+    if (snap.limits.isEmpty()) return;
+    m_snapshot = snap;
+    setState(ProviderState::Active);
+    // Note: deliberately not touching m_available — that is set by
+    // recheckAvailability() based on whether credentials are present,
+    // independent of whether we have cached data.
+    qCDebug(aiUsage) << "Provider" << m_name << ": loaded cache from" << cachedAt.toString(Qt::ISODate);
+}
+
+void Provider::saveCachedSnapshot() const {
+    if (m_snapshot.limits.isEmpty() || !m_snapshot.timestamp.isValid()) return;
+
+    QJsonObject root;
+    root.insert(QStringLiteral("timestamp"), m_snapshot.timestamp.toString(Qt::ISODate));
+
+    QJsonArray arr;
+    for (const UsageLimit &lim : m_snapshot.limits) {
+        QJsonObject o;
+        o.insert(QStringLiteral("label"), lim.label);
+        o.insert(QStringLiteral("used"), lim.used);
+        o.insert(QStringLiteral("total"), lim.total);
+        o.insert(QStringLiteral("unit"), lim.unit);
+        o.insert(QStringLiteral("resetDescription"), lim.resetDescription);
+        arr.append(o);
+    }
+    root.insert(QStringLiteral("limits"), arr);
+
+    QFile f(cachePath());
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        qCWarning(aiUsage) << "Provider" << m_name << ": cannot write cache to" << f.fileName();
+        return;
+    }
+    // Restrict to owner — cache may reveal usage patterns even without keys.
+    f.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+    f.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
 }

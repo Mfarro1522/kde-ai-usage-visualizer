@@ -153,6 +153,26 @@ Rectangle {
             }
         }
 
+        // "Updated 3m ago" hint — surfaces the cache timestamp so the user
+        // knows whether the number is fresh or carried over from a previous
+        // successful fetch (e.g. when offline).
+        Label {
+            visible: card.hasData && card.provider && card.provider.lastUpdated
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignRight
+            font.pixelSize: Kirigami.Theme.smallFont.pixelSize - 1
+            color: Kirigami.Theme.textColor
+            opacity: 0.5
+            text: {
+                if (!card.provider || !card.provider.lastUpdated) return ""
+                const secs = Math.floor((Date.now() - card.provider.lastUpdated.getTime()) / 1000)
+                if (secs < 60) return i18n("updated just now")
+                if (secs < 3600) return i18n("updated %1m ago", Math.floor(secs / 60))
+                if (secs < 86400) return i18n("updated %1h ago", Math.floor(secs / 3600))
+                return i18n("updated %1d ago", Math.floor(secs / 86400))
+            }
+        }
+
         Label {
             visible: !card.hasData && card.provider && card.provider.statusMessage.length > 0 && !card.isUnavailable
             text: card.provider ? card.provider.statusMessage : ""

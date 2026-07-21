@@ -1,10 +1,10 @@
 #include "zaiprovider.h"
 
 #include "securesettings.h"
+#include "logging.h"
 
 #include <QJsonObject>
 #include <QJsonArray>
-#include <QDebug>
 
 ZaiProvider::ZaiProvider(QObject *parent)
     : HttpProvider(QStringLiteral("Z.ai"), parent)
@@ -84,6 +84,6 @@ UsageSnapshot ZaiProvider::parseResponse(const QJsonDocument &doc) {
         snapshot.limits.append(limit);
     }
 
-    qDebug() << "ZaiProvider: parsed" << snapshot.limits.size() << "limits";
+    qCDebug(aiUsage) << "ZaiProvider: parsed" << snapshot.limits.size() << "limits";
     return snapshot;
 }
