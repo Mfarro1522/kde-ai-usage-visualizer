@@ -11,11 +11,19 @@ Item {
 
     implicitHeight: col.implicitHeight
 
-    ColumnLayout {
-        id: col
-        anchors.left: parent.left
-        anchors.right: parent.right
-        spacing: 12
+    // Wrap the column in a ScrollView so all providers + extras stay
+    // reachable when the list grows beyond the config dialog viewport.
+    ScrollView {
+        id: scroll
+        anchors.fill: parent
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        contentWidth: availableWidth
+        contentHeight: col.implicitHeight
+
+        ColumnLayout {
+            id: col
+            width: scroll.availableWidth
+            spacing: 12
 
         Kirigami.InlineMessage {
             Layout.fillWidth: true
@@ -147,6 +155,7 @@ Item {
                 ProviderRegistry.recheckAll()
                 ProviderRegistry.refreshAll()
             }
+        }
         }
     }
 }

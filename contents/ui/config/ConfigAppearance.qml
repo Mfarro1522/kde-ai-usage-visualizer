@@ -196,11 +196,25 @@ Item {
 
     readonly property bool paletteMode: (cfg_color_mode || "brand") === "palette"
 
-    ColumnLayout {
-        id: col
-        anchors.left: parent.left
-        anchors.right: parent.right
-        spacing: 14
+    // Wrap the whole config column in a ScrollView. The Plasma config dialog
+    // gives us a fixed-height viewport, so without a scrollable container any
+    // options below the fold (sliders for card radius, ASCII width, etc.) are
+    // unreachable.
+    ScrollView {
+        id: scroll
+        anchors.fill: parent
+        // Constrain scrolling to vertical only — we want the column to use
+        // the full available width, not to require horizontal panning.
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        contentWidth: availableWidth
+        contentHeight: col.implicitHeight
+
+        ColumnLayout {
+            id: col
+            // Bind to the viewport width (not ScrollView.contentWidth) so
+            // Layout.fillWidth children inside the column actually fill.
+            width: scroll.availableWidth
+            spacing: 14
 
         RowLayout {
             Layout.fillWidth: true
@@ -483,6 +497,7 @@ Item {
             text: i18n("Reset all appearance to defaults")
             icon.name: "edit-clear-all"
             onClicked: page.resetToDefaults()
+        }
         }
     }
 }
