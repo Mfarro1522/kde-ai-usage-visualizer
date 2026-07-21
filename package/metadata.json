@@ -7,6 +7,7 @@
             }
         ],
         "Website": "https://github.com/Mfarro1522/kde-ai-usage-visualizer",
+        "BugUrl": "https://github.com/Mfarro1522/kde-ai-usage-visualizer/issues",
         "Categories": [
             "System Information"
         ],
@@ -14,7 +15,7 @@
         "Description[es]": "Visualizador de cuotas de coding plans de IA para Plasma 6 — Z.ai, MiniMax, Claude, Codex, Antigravity y OpenCode en el panel.",
         "EnabledByDefault": true,
         "Icon": "preferences-system-network",
-        "Id": "org.kde.cuotas",
+        "Id": "io.github.Mfarro1522.aiusage",
         "License": "MIT",
         "Name": "AI Usage Visualizer",
         "Name[es]": "Visualizador de uso de IA",

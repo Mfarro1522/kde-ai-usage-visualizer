@@ -90,12 +90,12 @@ function(planfuel_resolve_qmldir out_var)
 endfunction()
 
 planfuel_resolve_qmldir(PLANFUEL_QML_BASE)
-set(PLANFUEL_QML_INSTALL_DIR "${PLANFUEL_QML_BASE}/org/kde/cuotas")
+set(PLANFUEL_QML_INSTALL_DIR "${PLANFUEL_QML_BASE}/io/github/Mfarro1522/aiusage")
 message(STATUS "PlanFuel QML module install dir: ${PLANFUEL_QML_INSTALL_DIR}")
 
 add_subdirectory(src)
 
-set(PLASMOID_ID org.kde.cuotas)
+set(PLASMOID_ID io.github.Mfarro1522.aiusage)
 set(PLASMOID_DIR ${KDE_INSTALL_DATADIR}/plasma/plasmoids/${PLASMOID_ID})
 
 install(FILES package/metadata.json DESTINATION ${PLASMOID_DIR})

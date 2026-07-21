@@ -1,5 +1,13 @@
 # Auditoría de Seguridad — KDE AI Usage Visualizer
 
+> **Nota de naming (2026-07-21):** tras esta auditoría el namespace del
+> proyecto se renombró de `org.kde.cuotas` → `io.github.Mfarro1522.aiusage`
+> (Plasmoid Id, módulo QML, target CMake, QSettings org name). Las
+> referencias en este documento al namespace viejo son **históricas** y se
+> mantienen solo para trazabilidad de los hallazgos. Las rutas de archivo
+> `~/.config/kde-cuotas/plasmoid.conf` ahora corresponden a
+> `~/.config/aiusage/plasmoid.conf`.
+
 **Fecha:** 2026-07-11
 **Alcance:** repositorio `kde-cuotas` (commit `b1338cd`), plasmoid Plasma 6 + plugin C++ Qt6
 **Auditor:** revisión estática manual de código fuente, historial git y scripts

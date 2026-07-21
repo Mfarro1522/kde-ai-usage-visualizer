@@ -22,7 +22,7 @@ namespace SecureSettings {
 /// Returns the path to the credential config file.
 inline QString path() {
     QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
+                QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
     return s.fileName();
 }
 
@@ -49,28 +49,28 @@ inline void lockdown() {
 /// Read a value from the credential config.
 inline QString value(const QString &key) {
     QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
+                QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
     return s.value(key).toString();
 }
 
 /// Read a value with a default.
 inline QString value(const QString &key, const QString &defaultValue) {
         QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                    QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
+                    QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
         return s.value(key, defaultValue).toString();
     }
 
     /// Read a bool value with a default.
     inline bool valueBool(const QString &key, bool defaultValue = true) {
         QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                    QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
+                    QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
         return s.value(key, defaultValue).toBool();
     }
 
 /// Check if a key exists.
 inline bool contains(const QString &key) {
     QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
+                QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
     s.sync();
     return s.contains(key);
 }
@@ -81,7 +81,7 @@ inline bool contains(const QString &key) {
 inline void setValue(const QString &key, const QString &value) {
     {
         QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                    QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
+                    QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
         s.setValue(key, value);
         s.sync();
     } // QSettings fully destroyed here
@@ -92,7 +92,7 @@ inline void setValue(const QString &key, const QString &value) {
 inline void setValue(const QString &key, bool value) {
     {
         QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                    QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
+                    QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
         s.setValue(key, value);
         s.sync();
     }
@@ -103,7 +103,7 @@ inline void setValue(const QString &key, bool value) {
 inline void sync() {
     {
         QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                    QStringLiteral("kde-cuotas"), QStringLiteral("plasmoid"));
+                    QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
         s.sync();
     }
     lockdown();

@@ -1,0 +1,85 @@
+KDE AI Usage Visualizer
+=======================
+
+A Plasma 6 panel widget that visualizes AI coding-plan quotas.
+Copyright © 2026 mauri (Mfarro1522)
+
+
+Licensing
+---------
+
+This project uses a **dual license** depending on the type of artifact:
+
+### Source code — MIT
+
+All `.cpp`, `.h`, `.qml`, `.js`, `.xml`, `CMakeLists.txt`, shell scripts
+and build infrastructure are licensed under the MIT License.
+See [LICENSE](LICENSE) for the full text.
+
+### UI assets — CC-BY-SA 4.0
+
+Visual assets created for this project — theme palettes, custom UI
+artwork, future project icons, color definitions and any original
+graphic inside `contents/` or `resources/` that is NOT a third-party
+brand logo — are licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International License (CC-BY-SA 4.0).
+
+Summary: https://creativecommons.org/licenses/by-sa/4.0/
+Full text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+This split matches the convention used by the KDE visual design
+community and the Plasma project itself, where functional code ships
+under permissive licenses but graphic artwork ships under CC-BY-SA so
+that derivative works remain free.
+
+
+Third-party trademarks and brand logos
+--------------------------------------
+
+The brand icons shipped in `resources/` — namely:
+
+- `zai-dark.png`              — Z.ai / Zhipu (GLM)
+- `minimax-dark.svg`          — MiniMax
+- `claudecode-color-dark.png` — Anthropic / Claude
+- `codex-color-dark.png`      — OpenAI / Codex
+- `antigravity-color-dark.png`— Google / Antigravity
+- `opencode-dark.svg`         — OpenCode
+
+are **trademarks of their respective owners**. They are used here solely
+for the purpose of identifying the corresponding AI provider in the UI
+(nominative fair use), to make each panel meter immediately
+recognizable to the end user.
+
+This project is **not affiliated with, endorsed by, or sponsored by**
+any of these companies. All product names, logos, and brands are
+property of their respective holders. Use of these trademarks does not
+imply any endorsement of this project by the trademark owners.
+
+If you are a trademark holder and believe any use here is improper,
+please open an issue at
+https://github.com/Mfarro1522/kde-ai-usage-visualizer/issues and it
+will be addressed promptly.
+
+
+Third-party code and references
+-------------------------------
+
+The architecture of several providers is informed by the prior work of
+the following open-source projects, consulted under their respective
+open-source licenses. No code was copied verbatim, but their protocol
+documentation and approach were used as references:
+
+- [steipete/CodexBar](https://github.com/steipete/CodexBar) — macOS
+  quota menubar app, consulted for the Codex / Claude / Antigravity
+  provider protocols.
+- [rursache/KDECodexBar](https://github.com/rursache/KDECodexBar) —
+  Linux/Qt6 port of the above, consulted for the Codex JSON-RPC
+  interaction and Claude PTY driving approach.
+
+
+Contact
+-------
+
+- Project: https://github.com/Mfarro1522/kde-ai-usage-visualizer
+- Issues: https://github.com/Mfarro1522/kde-ai-usage-visualizer/issues
+- Author: Mfarro1522

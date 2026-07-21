@@ -1,6 +1,6 @@
-# C++ providers + QML plugin for `import org.kde.cuotas`
+# C++ providers + QML plugin for `import io.github.Mfarro1522.aiusage`
 # Pure Qt — no Plasma C++ linkage required (works on any Plasma 6 + Qt 6.5 host).
-add_library(kde_cuotas_qmlplugin SHARED
+add_library(aiusage_qmlplugin SHARED
     provider.cpp
     httpprovider.cpp
     zaiprovider.cpp
@@ -14,7 +14,7 @@ add_library(kde_cuotas_qmlplugin SHARED
     plugin.cpp
 )
 
-target_link_libraries(kde_cuotas_qmlplugin PUBLIC
+target_link_libraries(aiusage_qmlplugin PUBLIC
     Qt6::Core
     Qt6::Gui
     Qt6::Network
@@ -26,13 +26,13 @@ target_link_libraries(kde_cuotas_qmlplugin PUBLIC
 if(UNIX AND NOT APPLE)
     find_library(UTIL_LIB util)
     if(UTIL_LIB)
-        target_link_libraries(kde_cuotas_qmlplugin PUBLIC ${UTIL_LIB})
+        target_link_libraries(aiusage_qmlplugin PUBLIC ${UTIL_LIB})
     endif()
 endif()
 
-target_include_directories(kde_cuotas_qmlplugin PUBLIC
+target_include_directories(aiusage_qmlplugin PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-install(TARGETS kde_cuotas_qmlplugin DESTINATION ${PLANFUEL_QML_INSTALL_DIR})
+install(TARGETS aiusage_qmlplugin DESTINATION ${PLANFUEL_QML_INSTALL_DIR})
 install(FILES qmldir DESTINATION ${PLANFUEL_QML_INSTALL_DIR})

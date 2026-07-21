@@ -54,4 +54,10 @@ User install needs QML path once (script writes it):
 
 ### License
 
-MIT — see [LICENSE](LICENSE).
+- **Source code** (`.cpp`, `.h`, `.qml`, scripts, build): **MIT** — see [LICENSE](LICENSE).
+- **UI assets** (themes, original graphics): **CC-BY-SA 4.0**.
+- **Brand logos** in `resources/` are trademarks of their owners, used for
+  identification only. See [NOTICE](NOTICE) for the full statement.
+
+Not affiliated with or endorsed by Anthropic, OpenAI, Google, Z.ai,
+MiniMax or OpenCode.

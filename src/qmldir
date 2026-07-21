@@ -1,3 +1,3 @@
-module org.kde.cuotas
-plugin kde_cuotas_qmlplugin
+module io.github.Mfarro1522.aiusage
+plugin aiusage_qmlplugin
 classname CuotasQmlPlugin
