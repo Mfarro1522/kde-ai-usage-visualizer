@@ -32,10 +32,14 @@ private:
     void finishOk();
     void fail(const QString &msg);
     void stopProcess();
+    void discardProcess();
+    void recoverStalledProcess(const QString &reason);
 
     QProcess *m_proc = nullptr;
     QByteArray m_buf;
     QTimer m_timeout;
+    QDateTime m_startedAt;
+    QDateTime m_doneAt;
     Phase m_phase = Phase::Idle;
     int m_nextId = 1;
     int m_initId = -1;

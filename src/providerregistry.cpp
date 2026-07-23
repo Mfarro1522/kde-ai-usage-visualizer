@@ -13,6 +13,7 @@
 #include <QTimer>
 #include <QFileInfo>
 #include <QDir>
+#include <QDateTime>
 
 static ProviderRegistry *g_instance = nullptr;
 
@@ -65,6 +66,18 @@ ProviderRegistry::ProviderRegistry(QObject *parent)
     }
 
     setupSettingsWatcher();
+
+    // A QML timer may not be delivered immediately after suspend/resume.
+    // Keep a low-frequency wall-clock watchdog so a wake-up can force a
+    // fresh cycle even when the previous provider operation was interrupted.
+    m_lastWatchdogAtMs = QDateTime::currentMSecsSinceEpoch();
+    m_resumeWatchdog = new QTimer(this);
+    m_resumeWatchdog->setInterval(30000);
+    m_resumeWatchdog->setTimerType(Qt::VeryCoarseTimer);
+    connect(m_resumeWatchdog, &QTimer::timeout,
+            this, &ProviderRegistry::onResumeWatchdog);
+    m_resumeWatchdog->start();
+
     g_instance = this;
 }
 
@@ -124,6 +137,22 @@ void ProviderRegistry::onProviderStateChanged() {
         emit refreshBusyChanged();
 }
 
+void ProviderRegistry::onResumeWatchdog() {
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 gap = now - m_lastWatchdogAtMs;
+    m_lastWatchdogAtMs = now;
+
+    // QElapsedTimer / monotonic timer values can pause while the machine is
+    // suspended. A wall-clock gap tells us that the next refresh must not be
+    // coalesced with the pre-suspend cycle.
+    if (gap < 0 || gap > 90000) {
+        qCWarning(aiUsage) << "ProviderRegistry: detected resume after" << gap
+                           << "ms; forcing quota refresh";
+        m_lastRefreshAtMs = 0;
+        refreshAll();
+    }
+}
+
 void ProviderRegistry::autoEnableAvailable() {
     for (auto *p : m_providers) {
         const QString key = enableKey(p->name());
@@ -159,16 +188,20 @@ Provider *ProviderRegistry::providerByName(const QString &name) const {
 void ProviderRegistry::refreshAll() {
     // Plasma can deliver several refresh triggers together (startup timer,
     // popup opening and external-settings notification). A completed CLI RPC
-    // may be followed immediately by another trigger, so checking only the
-    // current Loading state is not enough. Coalesce those triggers into one
-    // cycle and leave a short quiet period after completion.
+    // may be followed immediately by another trigger, so coalesce those
+    // triggers into one cycle and leave a short quiet period after completion.
+    // Use wall-clock time: unlike QElapsedTimer, it includes time spent asleep.
     constexpr qint64 kRefreshCoalesceMs = 15000;
-    if (m_lastRefresh.isValid()) {
-        if (refreshBusy() || m_lastRefresh.elapsed() < kRefreshCoalesceMs)
-            return;
-    }
-    m_lastRefresh.restart();
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (m_lastRefreshAtMs > 0 && now >= m_lastRefreshAtMs
+        && now - m_lastRefreshAtMs < kRefreshCoalesceMs)
+        return;
+    m_lastRefreshAtMs = now;
 
+    // Do not use the aggregate refreshBusy flag as an admission lock. A
+    // provider can remain Loading if it was interrupted by suspend; its own
+    // refresh() guard still prevents duplicate work, while allowing it to
+    // recover a stale operation is what breaks the permanent busy loop.
     // Settings dialog is a separate process — re-read enable flags from disk.
     for (auto *p : m_providers)
         p->reloadEnabledFromSettings();

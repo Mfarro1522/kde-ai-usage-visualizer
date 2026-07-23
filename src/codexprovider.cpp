@@ -9,12 +9,17 @@
 #include <QDir>
 #include <QPointer>
 
+namespace {
+constexpr qint64 kCodexRequestTimeoutMs = 10000;
+constexpr qint64 kCodexShutdownGraceMs = 2000;
+}
+
 CodexProvider::CodexProvider(QObject *parent)
     : Provider(QStringLiteral("Codex"), parent)
 {
     m_accent = QColor("#10A37F");
     m_timeout.setSingleShot(true);
-    m_timeout.setInterval(10000);
+    m_timeout.setInterval(kCodexRequestTimeoutMs);
     connect(&m_timeout, &QTimer::timeout, this, &CodexProvider::onTimeout);
     recheckAvailability();
 }
@@ -50,12 +55,29 @@ void CodexProvider::recheckAvailability() {
 }
 
 void CodexProvider::refresh() {
+    const QDateTime now = QDateTime::currentDateTime();
+
     // A successful RPC has already updated the visible snapshot before the
     // dedicated app-server process finishes shutting down. Do not start a new
     // process during that short Done phase: signals from the old process would
-    // otherwise race with and fail the new request.
-    if (m_phase != Phase::Idle)
-        return;
+    // otherwise race with and fail the new request. If the process remained in
+    // that phase across suspend, discard it after the shutdown grace period.
+    if (m_phase == Phase::Done) {
+        if (m_doneAt.isValid() && m_doneAt.msecsTo(now) >= kCodexShutdownGraceMs) {
+            recoverStalledProcess(QStringLiteral("Codex CLI did not finish shutting down"));
+        } else {
+            return;
+        }
+    } else if (m_phase != Phase::Idle) {
+        // QTimer timeouts are delayed while the desktop is suspended. Use a
+        // wall-clock age as a second guard so a suspended app-server cannot
+        // keep the registry busy forever after wake-up.
+        if (!m_startedAt.isValid()
+            || m_startedAt.msecsTo(now) < kCodexRequestTimeoutMs) {
+            return;
+        }
+        recoverStalledProcess(QStringLiteral("Codex CLI request became stale after suspend"));
+    }
 
     recheckAvailability();
     if (!isAvailable()) {
@@ -65,6 +87,8 @@ void CodexProvider::refresh() {
 
     m_buf.clear();
     m_phase = Phase::Init;
+    m_startedAt = QDateTime::currentDateTime();
+    m_doneAt = {};
     setState(ProviderState::Loading);
     m_timeout.start();
 
@@ -225,6 +249,7 @@ void CodexProvider::sendJson(const QJsonObject &obj) {
 void CodexProvider::finishOk() {
     m_timeout.stop();
     m_phase = Phase::Done;
+    m_doneAt = QDateTime::currentDateTime();
     stopProcess();
 }
 
@@ -234,6 +259,7 @@ void CodexProvider::fail(const QString &msg) {
     setStatusMessage(msg);
     setState(ProviderState::Error);
     m_phase = Phase::Done;
+    m_doneAt = QDateTime::currentDateTime();
     stopProcess();
 }
 
@@ -251,6 +277,8 @@ void CodexProvider::onFinished(int, QProcess::ExitStatus) {
         }
     }
     m_phase = Phase::Idle;
+    m_startedAt = {};
+    m_doneAt = {};
     m_proc->deleteLater();
     m_proc = nullptr;
 }
@@ -267,6 +295,8 @@ void CodexProvider::onError(QProcess::ProcessError err) {
     // process here. Other errors finish through onFinished().
     if (err == QProcess::FailedToStart) {
         m_phase = Phase::Idle;
+        m_startedAt = {};
+        m_doneAt = {};
         m_proc->deleteLater();
         m_proc = nullptr;
     }
@@ -276,6 +306,32 @@ void CodexProvider::onTimeout() {
     if (m_phase == Phase::Idle || m_phase == Phase::Done)
         return;
     fail(QStringLiteral("Codex CLI timed out while loading usage"));
+}
+
+void CodexProvider::discardProcess() {
+    if (!m_proc)
+        return;
+
+    // Clear the member before killing the old process. Any queued signal from
+    // it then fails the sender() identity check and cannot affect a retry.
+    QProcess *old = m_proc;
+    m_proc = nullptr;
+    if (old->state() != QProcess::NotRunning)
+        old->kill();
+    old->deleteLater();
+}
+
+void CodexProvider::recoverStalledProcess(const QString &reason) {
+    qWarning() << "CodexProvider:" << reason;
+    m_timeout.stop();
+    discardProcess();
+    m_phase = Phase::Idle;
+    m_startedAt = {};
+    m_doneAt = {};
+    if (state() == ProviderState::Loading) {
+        setStatusMessage(reason);
+        setState(ProviderState::Error);
+    }
 }
 
 void CodexProvider::stopProcess() {

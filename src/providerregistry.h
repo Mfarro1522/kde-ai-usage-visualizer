@@ -2,7 +2,7 @@
 
 #include <QObject>
 #include <QList>
-#include <QElapsedTimer>
+#include <QDateTime>
 
 #include "provider.h"
 
@@ -61,10 +61,13 @@ private:
     /// Track in-flight fetches so refreshBusy reflects a real cycle. Called
     /// when a provider enters/leaves the Loading state due to our refreshAll().
     void onProviderStateChanged();
+    void onResumeWatchdog();
 
     QList<Provider *> m_providers;
     QFileSystemWatcher *m_settingsWatcher = nullptr;
     QTimer *m_settingsDebounce = nullptr;
-    QElapsedTimer m_lastRefresh;
+    QTimer *m_resumeWatchdog = nullptr;
+    qint64 m_lastRefreshAtMs = 0;
+    qint64 m_lastWatchdogAtMs = 0;
     int m_activeRefreshes = 0;
 };
