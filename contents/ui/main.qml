@@ -276,11 +276,18 @@ PlasmoidItem {
                 ProviderSelector {
                     id: providerSelector
                     Layout.fillWidth: true
+                    // Explicit height so ColumnLayout never collapses it to 0
+                    // even if Flickable.implicitHeight is delayed (Bug A).
+                    Layout.preferredHeight: implicitHeight > 0 ? implicitHeight : 36
+                    Layout.minimumHeight: Layout.preferredHeight
                     providers: ProviderRegistry.enabledProviders
                     selectedName: root.selectedProvider
                     accentFor: (provider, index) => root.accentFor(provider, index)
                     onSelected: (name) => {
                         root.selectedProvider = name
+                        // plasmoid config — does NOT trigger SecureSettings's
+                        // QFileSystemWatcher (which watches ~/.config/aiusage/),
+                        // so no infinite loop. cfg lives in desktop-appletsrc.
                         cfg.selected_provider = name
                     }
                 }

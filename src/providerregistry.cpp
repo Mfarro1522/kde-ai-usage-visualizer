@@ -44,6 +44,8 @@ ProviderRegistry::ProviderRegistry(QObject *parent)
     // Wire change signals so QML lists update
     for (auto *p : m_providers) {
         connect(p, &Provider::enabledChanged, this, &ProviderRegistry::providersChanged);
+        // Also update busy count when a provider is enabled/disabled mid-flight
+        connect(p, &Provider::enabledChanged, this, &ProviderRegistry::onProviderStateChanged);
         connect(p, &Provider::changed, this, &ProviderRegistry::providersChanged);
         // Track Loading transitions so refreshBusy reflects a real cycle
         // (PLAN §7.2 / Fase 3) instead of QML guessing with a timer.
@@ -51,6 +53,17 @@ ProviderRegistry::ProviderRegistry(QObject *parent)
     }
 
     autoEnableAvailable();
+
+    // Bug B fix: providers start in Loading state (provider.h: m_state = Loading).
+    // m_activeRefreshes was always 0 at construction, so first completion caused
+    // a backwards 0->N transition and left refreshBusy stuck if a provider
+    // remained Loading. Initialize to current count.
+    m_activeRefreshes = 0;
+    for (const auto *p : m_providers) {
+        if (p->isEnabled() && p->state() == ProviderState::Loading)
+            ++m_activeRefreshes;
+    }
+
     setupSettingsWatcher();
     g_instance = this;
 }
@@ -96,11 +109,13 @@ void ProviderRegistry::onSettingsDirChanged() {
 }
 
 void ProviderRegistry::onProviderStateChanged() {
-    // Count providers currently loading. We only care about the busy/not-busy
-    // edge so QML binds a simple bool; the count itself is not exposed.
+    // Count enabled providers currently loading. We only care about the
+    // busy/not-busy edge so QML binds a simple bool; the count itself is not
+    // exposed. Counting only enabled providers prevents a disabled provider
+    // stuck in Loading from keeping refreshBusy true (Bug B).
     int loading = 0;
     for (const auto *p : m_providers) {
-        if (p->state() == ProviderState::Loading)
+        if (p->isEnabled() && p->state() == ProviderState::Loading)
             ++loading;
     }
     const bool wasBusy = m_activeRefreshes > 0;

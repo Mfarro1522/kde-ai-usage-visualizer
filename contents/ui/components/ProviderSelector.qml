@@ -22,7 +22,10 @@ FocusScope {
 
     signal selected(string name)
 
-    implicitHeight: scroller.implicitHeight
+    // Bug A fix: original used scroller.implicitHeight where scroller had
+    // anchors.fill: parent, hence implicitHeight == 0 → parent collapses to 0
+    // and tabs invisible. Height now comes from the real Row content.
+    implicitHeight: rowLayout.implicitHeight > 0 ? rowLayout.implicitHeight : 36
     implicitWidth: 0 // fill via Layout
 
     function _index() {
@@ -39,23 +42,27 @@ FocusScope {
         id: scroller
         anchors.fill: parent
         contentWidth: rowLayout.implicitWidth
-        contentHeight: height
+        contentHeight: rowLayout.implicitHeight
         clip: true
         flickableDirection: Flickable.HorizontalFlick
         boundsBehavior: Flickable.StopAtBounds
         // Keyboard left/right move focus between tabs (handled per-button via
         // the FocusScope); wheel scrolls horizontally.
         WheelHandler {
-            target: null
+            // Fix: target: null is invalid and disables handler in Qt 6.7+.
+            // Default parent is the Flickable item itself.
             onWheel: (event) => {
-                scroller.contentX = Math.max(0,
-                    Math.min(scroller.contentWidth - scroller.width,
-                             scroller.contentX + event.angleDelta.y))
+                var maxX = Math.max(0, scroller.contentWidth - scroller.width)
+                var newX = scroller.contentX + event.angleDelta.y
+                if (newX < 0) newX = 0
+                if (newX > maxX) newX = maxX
+                scroller.contentX = newX
             }
         }
 
         RowLayout {
             id: rowLayout
+            height: parent.height
             spacing: uiTokens.spacingXs
             Repeater {
                 model: root.providers
