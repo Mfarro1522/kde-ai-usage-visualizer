@@ -60,20 +60,52 @@ if command -v kbuildsycoca6 >/dev/null 2>&1; then
 fi
 
 echo "==> Restart plasmashell"
-# On Wayland we need kstart + --replace; on X we can just --replace.
-if [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]]; then
-  if command -v kstart >/dev/null 2>&1; then
-    killall plasmashell 2>/dev/null || true
-    sleep 0.3
-    kstart plasmashell --replace >/dev/null 2>&1 &
+
+# Prefer the user systemd unit when available. On CachyOS/Plasma 6,
+# plasmashell is a Type=dbus user service; starting it manually after
+# killall leaves the service inactive and makes its lifetime depend on the
+# terminal that launched it.
+if command -v systemctl >/dev/null 2>&1 \
+    && systemctl --user cat plasma-plasmashell.service >/dev/null 2>&1; then
+  echo "  Restarting plasma-plasmashell.service via systemd --user"
+  if systemctl --user restart plasma-plasmashell.service; then
+    :
   else
-    killall plasmashell 2>/dev/null || true
-    plasmashell --replace >/dev/null 2>&1 &
+    echo "  systemd restart failed; using detached fallback" >&2
+    systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null || true
+    systemctl --user start plasma-plasmashell.service 2>/dev/null || true
   fi
 else
+  # Fallback for sessions without the Plasma systemd unit. A bare `&` leaves
+  # the process in the terminal's session, so closing the terminal can send
+  # it SIGHUP. setsid detaches the session, nohup ignores SIGHUP, and disown
+  # removes the shell job association.
+  start_detached() {
+    if command -v setsid >/dev/null 2>&1; then
+      nohup setsid "$@" </dev/null >/dev/null 2>&1 &
+    else
+      nohup "$@" </dev/null >/dev/null 2>&1 &
+    fi
+    local pid=$!
+    disown "$pid" 2>/dev/null || true
+  }
+
   killall plasmashell 2>/dev/null || true
   sleep 0.3
-  plasmashell --replace >/dev/null 2>&1 &
+
+  # On Wayland prefer the Plasma launcher when available. Plasma 6 commonly
+  # installs it as kstart6, while some distributions keep the kstart name.
+  if [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]]; then
+    if command -v kstart6 >/dev/null 2>&1; then
+      start_detached kstart6 plasmashell --replace
+    elif command -v kstart >/dev/null 2>&1; then
+      start_detached kstart plasmashell --replace
+    else
+      start_detached plasmashell --replace
+    fi
+  else
+    start_detached plasmashell --replace
+  fi
 fi
 
 echo
