@@ -100,6 +100,9 @@ PlasmoidItem {
     function expandedContentWidth() {
         const style = expandedStyle
         const n = Math.max(1, ProviderRegistry.enabledProviders.length)
+        if (style === "overview" || style === "")
+            // PLAN §7.2: target ~380–440 logical units.
+            return Math.max(340, Math.min(440, cfg.expanded_width || 400))
         if (style === "ascii")
             return Math.max(240, 140 + ((cfg.ascii_width || 10) + 2) * 9)
         if (style === "circles")
@@ -200,10 +203,13 @@ PlasmoidItem {
 
         readonly property bool dense: !!cfg.expanded_dense || layoutStyle === "dense" || layoutStyle === "list"
         readonly property string layoutStyle: root.expandedStyle
-        readonly property bool showCards: layoutStyle === "cards"
+        // "overview" is the redesigned summary+detail layout (Fase 4). It is
+        // the default for fresh installs; legacy styles stay available in the
+        // Advanced section of Appearance (PLAN §9 Fase 4 / §10).
+        readonly property bool showOverview: layoutStyle === "overview" || layoutStyle === ""
+        readonly property bool showCards: !showOverview && (layoutStyle === "cards"
                                          || layoutStyle === "dense"
-                                         || layoutStyle === "list"
-                                         || layoutStyle === ""
+                                         || layoutStyle === "list")
         readonly property bool showCircles: layoutStyle === "circles"
         readonly property bool showAscii: layoutStyle === "ascii"
         readonly property int outerPad: dense ? 10 : 14
@@ -258,6 +264,38 @@ PlasmoidItem {
                 onProviderSelected: (name) => { root.selectedProvider = name }
             }
 
+            // ── Overview layout (Fase 4): selector + focused detail ───────
+            // Replaces the wall of cards with compact navigation. One provider
+            // detailed at a time; the selector drives selectedProvider, which
+            // also updates the compact representation (PLAN §7.2).
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: expandedView.showOverview && ProviderRegistry.enabledProviders.length > 0
+                spacing: expandedView.dense ? 6 : 10
+
+                ProviderSelector {
+                    id: providerSelector
+                    Layout.fillWidth: true
+                    providers: ProviderRegistry.enabledProviders
+                    selectedName: root.selectedProvider
+                    accentFor: (provider, index) => root.accentFor(provider, index)
+                    onSelected: (name) => {
+                        root.selectedProvider = name
+                        cfg.selected_provider = name
+                    }
+                }
+
+                ProviderDetail {
+                    Layout.fillWidth: true
+                    provider: ProviderRegistry.providerByName(root.selectedProvider)
+                    accent: root.accentFor(provider, root.enabledIndexOf(root.selectedProvider))
+                    dense: expandedView.dense
+                    showResets: cfg.expanded_show_resets !== false
+                    refreshing: ProviderRegistry.refreshBusy
+                }
+            }
+
+            // ── Legacy card layout (transition, PLAN §9 Fase 4) ────────────
             Repeater {
                 model: expandedView.showCards ? ProviderRegistry.enabledProviders : []
                 delegate: ProviderCard {

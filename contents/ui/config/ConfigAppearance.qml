@@ -114,8 +114,12 @@ Item {
     }
 
     function applyExpandedStyleDefaults(style) {
-        const s = (style || "cards").toLowerCase()
-        if (s === "ascii") {
+        const s = (style || "overview").toLowerCase()
+        if (s === "overview") {
+            // Redesigned summary+detail layout (PLAN §7.2). Target ~400.
+            if (!cfg_expanded_width || cfg_expanded_width < 340) cfg_expanded_width = 400
+            cfg_expanded_dense = false
+        } else if (s === "ascii") {
             cfg_expanded_width = 300
             cfg_expanded_dense = true
         } else if (s === "circles") {
@@ -136,12 +140,12 @@ Item {
         cfg_compact_width = 120
         cfg_compact_bar_height = 6
         cfg_compact_circle_size = 18
-        cfg_expanded_style = "cards"
+        cfg_expanded_style = "overview"
         cfg_expanded_meter = "bar"
         cfg_expanded_show_resets = true
         cfg_expanded_show_header = true
         cfg_expanded_show_footer = true
-        cfg_expanded_width = 380
+        cfg_expanded_width = 400
         cfg_expanded_dense = false
         cfg_use_brand_colors = true
         cfg_show_border = true
@@ -152,7 +156,7 @@ Item {
         cfg_palette_variant = 0
 
         compactStyleBox.currentIndex = page.indexOfValue(page.styleModel, "bar")
-        expandedStyleBox.currentIndex = page.indexOfValue(page.expandedLayoutModel, "cards")
+        expandedStyleBox.currentIndex = page.indexOfValue(page.expandedLayoutModel, "overview")
         meterBox.currentIndex = page.indexOfValue(page.styleModel, "bar")
         colorModeBox.currentIndex = 0
         familyBox.currentIndex = 0
@@ -171,7 +175,8 @@ Item {
     ]
 
     readonly property var expandedLayoutModel: [
-        { text: i18n("Cards (default)"), value: "cards" },
+        { text: i18n("Summary + detail (recommended)"), value: "overview" },
+        { text: i18n("Cards"), value: "cards" },
         { text: i18n("Dense cards"), value: "dense" },
         { text: i18n("Compact list"), value: "list" },
         { text: i18n("Circle grid"), value: "circles" },
