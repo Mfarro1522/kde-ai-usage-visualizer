@@ -1,12 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
-import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
 import io.github.mfarro1522.aiusage
 import "colorThemes.js" as Themes
+import "UsageUiModel.js" as Model
+import "components"
 
 PlasmoidItem {
     id: root
@@ -40,6 +41,31 @@ PlasmoidItem {
                 return i
         }
         return 0
+    }
+
+    // ── Persistent selection (PLAN §7.1) ────────────────────────────────
+    // selected_provider is a non-sensitive key. Rules:
+    //   • on startup, restore the saved selection if still valid;
+    //   • if it vanished (disabled), fall back to first enabled-with-data;
+    //   • if a provider reappears later, do NOT steal back a choice the user
+    //     made afterwards (that's why we only re-resolve when current is unset
+    //     or points at a provider that is no longer enabled).
+    function resolveSelection() {
+        const list = ProviderRegistry.providers
+        const configured = cfg.selected_provider || ""
+        // Keep current if still enabled.
+        if (root.selectedProvider) {
+            const cur = ProviderRegistry.providerByName(root.selectedProvider)
+            if (cur && cur.enabled)
+                return
+        }
+        const resolved = Model.safeSelectedProvider(list, configured || root.selectedProvider)
+        if (resolved && resolved !== root.selectedProvider) {
+            root.selectedProvider = resolved
+            cfg.selected_provider = resolved
+        } else if (!resolved && root.selectedProvider) {
+            root.selectedProvider = ""
+        }
     }
 
     // ── Auto size helpers (used when style changes; manual sliders override via cfg) ──
@@ -89,6 +115,20 @@ PlasmoidItem {
             selectedProvider = list[0].name
         else if (ProviderRegistry.providers.length > 0)
             selectedProvider = ProviderRegistry.providers[0].name
+        resolveSelection()
+    }
+
+    // Re-resolve selection whenever the registry changes (enable toggles,
+    // external settings writes). PLAN §7.1 fallback rules. The external-write
+    // handler also triggers a refresh (the Settings dialog is a separate
+    // process, so we react instantly instead of polling).
+    Connections {
+        target: ProviderRegistry
+        function onProvidersChanged() { root.resolveSelection() }
+        function onSettingsChangedExternally() {
+            root.resolveSelection()
+            ProviderRegistry.refreshAll()
+        }
     }
 
     Timer {
@@ -101,14 +141,8 @@ PlasmoidItem {
 
     // The registry watches plasmoid.conf via QFileSystemWatcher and emits
     // settingsChangedExternally() when the Settings dialog (a separate
-    // process) writes new enable flags or credentials. We react instantly
-    // instead of polling every 1.5s.
-    Connections {
-        target: ProviderRegistry
-        function onSettingsChangedExternally() {
-            ProviderRegistry.refreshAll()
-        }
-    }
+    // process) writes new enable flags or credentials — handled above together
+    // with selection resolution.
 
     onExpandedChanged: {
         if (expanded) {
@@ -118,6 +152,10 @@ PlasmoidItem {
     }
 
     // ── Panel compact ────────────────────────────────────────────────
+    // Phase 2 redesign: the modern adaptive indicator component owns all
+    // presentation (ring with integrated percent, bar, icon-only fallback,
+    // state badge, rich tooltip). This wrapper supplies data + click handling
+    // and keeps the geometry contracts Plasma expects (Layout hints).
     compactRepresentation: Item {
         id: compact
 
@@ -135,101 +173,24 @@ PlasmoidItem {
         Layout.minimumHeight: Layout.preferredHeight
 
         readonly property var provider: ProviderRegistry.providerByName(root.selectedProvider)
-        readonly property var firstLimit: (provider && provider.limits.length > 0) ? provider.limits[0] : null
-        readonly property real frac: firstLimit ? firstLimit.remainingPercent / 100 : 0
         readonly property color brand: root.accentFor(provider, root.enabledIndexOf(root.selectedProvider))
-        readonly property string pctText: firstLimit ? (Math.round(firstLimit.remainingPercent) + "%") : "—"
-        readonly property bool meterFills: root.compactStyle === "bar"
 
-        RowLayout {
-            id: compactRow
+        PanelQuotaIndicator {
+            id: indicator
             anchors.fill: parent
-            anchors.leftMargin: 4
-            anchors.rightMargin: 4
-            spacing: 6
-
-            Kirigami.Icon {
-                visible: cfg.compact_show_icon !== false
-                Layout.preferredWidth: 16
-                Layout.preferredHeight: 16
-                Layout.alignment: Qt.AlignVCenter
-                source: (compact.provider && compact.provider.brandIconPath)
-                        ? compact.provider.brandIconPath
-                        : "preferences-system-network"
-                active: mouseArea.containsMouse
-            }
-
-            PlasmaComponents.Label {
-                visible: !!cfg.compact_show_name
-                Layout.alignment: Qt.AlignVCenter
-                text: compact.provider ? compact.provider.name : ""
-                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-                color: compact.brand
-                elide: Text.ElideRight
-                Layout.maximumWidth: 56
-            }
-
-            UsageMeter {
-                id: compactMeter
-                Layout.alignment: Qt.AlignVCenter
-                Layout.fillWidth: compact.meterFills
-                Layout.preferredWidth: compact.meterFills ? 40 : implicitWidth
-                Layout.preferredHeight: implicitHeight
-                Layout.maximumWidth: compact.meterFills ? -1 : implicitWidth
-                fraction: compact.frac
-                accent: compact.brand
-                style: root.compactStyle
-                barHeight: cfg.compact_bar_height || 6
-                circleSize: cfg.compact_circle_size || 18
-                asciiCells: cfg.ascii_width || 8
-            }
-
-            PlasmaComponents.Label {
-                visible: cfg.compact_show_percent !== false
-                         && root.compactStyle !== "text"
-                         && root.compactStyle !== "minimal"
-                Layout.alignment: Qt.AlignVCenter
-                Layout.preferredWidth: implicitWidth
-                text: compact.pctText
-                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-                font.weight: Font.DemiBold
-                color: compact.brand
-            }
-        }
-
-        // Tooltip + click handling. PlasmaCore.ToolTipArea is the outer
-        // wrapper that owns hover detection and shows the tooltip (works on
-        // every Plasma 6 version — unlike PlasmoidItem.toolTipSubText which
-        // was missing on 6.7.x). MouseArea is nested inside for clicks;
-        // ToolTipArea uses filtersChildMouseEvents so it still sees the hover.
-        PlasmaCore.ToolTipArea {
-            anchors.fill: parent
-            subText: {
-                const p = compact.provider
-                if (!p) return i18n("No provider")
-                const lims = p.limits
-                if (!lims || lims.length === 0)
-                    return p.statusMessage || i18n("No data")
-                const lines = []
-                for (let i = 0; i < lims.length; ++i) {
-                    const l = lims[i]
-                    lines.push((l.label || "?") + ": " + Math.round(l.remainingPercent) + i18n("% left"))
-                }
-                return lines.join("\n")
-            }
-
-            MouseArea {
-                id: mouseArea
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.MiddleButton)
-                        ProviderRegistry.refreshAll()
-                    else
-                        root.expanded = !root.expanded
-                }
-            }
+            provider: compact.provider
+            accent: compact.brand
+            meterStyle: root.compactStyle
+            showIcon: cfg.compact_show_icon !== false
+            showPercent: cfg.compact_show_percent !== false
+            showName: !!cfg.compact_show_name
+            barHeight: cfg.compact_bar_height || 6
+            circleSize: cfg.compact_circle_size || 18
+            asciiCells: cfg.ascii_width || 8
+            refreshing: ProviderRegistry.enabledProviders.some(p => p && p.state === 0)
+            // Primary click toggles the popup; middle click refreshes (PLAN §7.1).
+            onClicked: root.expanded = !root.expanded
+            onMiddleClicked: ProviderRegistry.refreshAll()
         }
     }
 
