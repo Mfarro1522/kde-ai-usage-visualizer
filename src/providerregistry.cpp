@@ -45,6 +45,9 @@ ProviderRegistry::ProviderRegistry(QObject *parent)
     for (auto *p : m_providers) {
         connect(p, &Provider::enabledChanged, this, &ProviderRegistry::providersChanged);
         connect(p, &Provider::changed, this, &ProviderRegistry::providersChanged);
+        // Track Loading transitions so refreshBusy reflects a real cycle
+        // (PLAN §7.2 / Fase 3) instead of QML guessing with a timer.
+        connect(p, &Provider::stateChanged, this, &ProviderRegistry::onProviderStateChanged);
     }
 
     autoEnableAvailable();
@@ -90,6 +93,20 @@ void ProviderRegistry::setupSettingsWatcher() {
 void ProviderRegistry::onSettingsDirChanged() {
     if (m_settingsDebounce)
         m_settingsDebounce->start();
+}
+
+void ProviderRegistry::onProviderStateChanged() {
+    // Count providers currently loading. We only care about the busy/not-busy
+    // edge so QML binds a simple bool; the count itself is not exposed.
+    int loading = 0;
+    for (const auto *p : m_providers) {
+        if (p->state() == ProviderState::Loading)
+            ++loading;
+    }
+    const bool wasBusy = m_activeRefreshes > 0;
+    m_activeRefreshes = loading;
+    if (wasBusy != (m_activeRefreshes > 0))
+        emit refreshBusyChanged();
 }
 
 void ProviderRegistry::autoEnableAvailable() {

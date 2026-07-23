@@ -14,6 +14,11 @@ class ProviderRegistry : public QObject {
 
     Q_PROPERTY(QList<Provider*> providers READ providers NOTIFY providersChanged)
     Q_PROPERTY(QList<Provider*> enabledProviders READ enabledProviders NOTIFY providersChanged)
+    /// True while at least one provider fetch triggered by refreshAll() is
+    /// still in flight. The popup header binds to this so it can show a busy
+    /// state and disable duplicate activations WITHOUT inferring it from
+    /// per-provider state changes with a visual timer (PLAN §7.2 / Fase 3).
+    Q_PROPERTY(bool refreshBusy READ refreshBusy NOTIFY refreshBusyChanged)
 public:
     explicit ProviderRegistry(QObject *parent = nullptr);
     ~ProviderRegistry() override = default;
@@ -22,6 +27,7 @@ public:
 
     QList<Provider *> providers() const { return m_providers; }
     QList<Provider *> enabledProviders() const;
+    bool refreshBusy() const { return m_activeRefreshes > 0; }
 
     Q_INVOKABLE Provider *providerByName(const QString &name) const;
     Q_INVOKABLE void refreshAll();
@@ -45,13 +51,18 @@ signals:
     /// syncEnabledFromSettings() in response — the registry debounces
     /// multiple rapid notifications internally.
     void settingsChangedExternally();
+    void refreshBusyChanged();
 
 private:
     void autoEnableAvailable();
     void setupSettingsWatcher();
     void onSettingsDirChanged();
+    /// Track in-flight fetches so refreshBusy reflects a real cycle. Called
+    /// when a provider enters/leaves the Loading state due to our refreshAll().
+    void onProviderStateChanged();
 
     QList<Provider *> m_providers;
     QFileSystemWatcher *m_settingsWatcher = nullptr;
     QTimer *m_settingsDebounce = nullptr;
+    int m_activeRefreshes = 0;
 };

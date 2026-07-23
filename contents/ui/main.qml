@@ -235,12 +235,27 @@ PlasmoidItem {
             anchors.margins: expandedView.outerPad
             spacing: expandedView.dense ? 6 : 10
 
-            PlasmaComponents.Label {
+            // ── Popup header (Fase 3): title + aggregate sync-health subtitle ──
+            PopupHeader {
                 visible: cfg.expanded_show_header !== false
-                text: i18n("AI Usage")
-                font.pixelSize: Kirigami.Theme.defaultFont.pixelSize + 2
-                font.weight: Font.DemiBold
                 Layout.fillWidth: true
+                enabledProviders: ProviderRegistry.enabledProviders
+                refreshing: ProviderRegistry.refreshBusy
+                showTitle: true
+                onRefreshRequested: ProviderRegistry.refreshAll()
+            }
+
+            // ── Critical limit summary (Fase 3): "which quota is tightest?" ──
+            CriticalLimitSummary {
+                Layout.fillWidth: true
+                enabledProviders: ProviderRegistry.enabledProviders
+                accentFor: (provider, index) => root.accentFor(provider, index)
+                refreshing: ProviderRegistry.refreshBusy
+                onConfigureRequested: {
+                    const action = Plasmoid.internalAction("configure")
+                    if (action) action.trigger()
+                }
+                onProviderSelected: (name) => { root.selectedProvider = name }
             }
 
             Repeater {
