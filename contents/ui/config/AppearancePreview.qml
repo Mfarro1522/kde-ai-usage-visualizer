@@ -27,6 +27,7 @@ Item {
     property bool showPercent: true
     property bool showName: false
     property int barHeight: 6
+    property int iconSize: 22
     property int circleSize: 18
     property int asciiCells: 8
 
@@ -83,6 +84,7 @@ Item {
                 showPercent: root.showPercent
                 showName: root.showName
                 barHeight: root.barHeight
+                iconSize: root.iconSize
                 circleSize: root.circleSize
                 asciiCells: root.asciiCells
             }

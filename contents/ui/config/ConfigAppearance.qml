@@ -14,11 +14,10 @@ Item {
     property bool cfg_compact_show_name
     property int cfg_compact_width
     property int cfg_compact_bar_height
+    property int cfg_compact_icon_size
     property int cfg_compact_circle_size
 
     // Expanded
-    property string cfg_expanded_style
-    property string cfg_expanded_meter
     property bool cfg_expanded_show_resets
     property bool cfg_expanded_show_header
     property bool cfg_expanded_show_footer
@@ -117,25 +116,6 @@ Item {
         }
     }
 
-    function applyExpandedStyleDefaults(style) {
-        const s = (style || "overview").toLowerCase()
-        if (s === "overview") {
-            // Redesigned summary+detail layout (PLAN §7.2). Target ~400.
-            if (!cfg_expanded_width || cfg_expanded_width < 340) cfg_expanded_width = 400
-            cfg_expanded_dense = false
-        } else if (s === "ascii") {
-            cfg_expanded_width = 300
-            cfg_expanded_dense = true
-        } else if (s === "circles") {
-            cfg_expanded_width = 340
-        } else if (s === "list" || s === "dense") {
-            cfg_expanded_width = 340
-            cfg_expanded_dense = true
-        } else if (!cfg_expanded_width || cfg_expanded_width < 300) {
-            cfg_expanded_width = 380
-        }
-    }
-
     function resetToDefaults() {
         cfg_compact_style = "bar"
         cfg_compact_show_icon = true
@@ -143,9 +123,8 @@ Item {
         cfg_compact_show_name = false
         cfg_compact_width = 120
         cfg_compact_bar_height = 6
+        cfg_compact_icon_size = 22
         cfg_compact_circle_size = 18
-        cfg_expanded_style = "overview"
-        cfg_expanded_meter = "bar"
         cfg_expanded_show_resets = true
         cfg_expanded_show_header = true
         cfg_expanded_show_footer = true
@@ -164,8 +143,6 @@ Item {
         compactStyleBox.currentIndex = page.indexOfValue(page.styleModel, "bar")
         panelShapeBox.currentIndex = page.indexOfValue(page.panelShapeModel, "bar")
         densityBox.currentIndex = page.indexOfValue(page.densityModel, "comfortable")
-        expandedStyleBox.currentIndex = page.indexOfValue(page.expandedLayoutModel, "overview")
-        meterBox.currentIndex = page.indexOfValue(page.styleModel, "bar")
         colorModeBox.currentIndex = 0
         familyBox.currentIndex = 0
         variantBox.currentIndex = 0
@@ -180,15 +157,6 @@ Item {
         { text: i18n("ASCII hash  #--"), value: "hash" },
         { text: i18n("ASCII dots  ●○"), value: "dots" },
         { text: i18n("Braille  ⣿⣀"), value: "braille" }
-    ]
-
-    readonly property var expandedLayoutModel: [
-        { text: i18n("Summary + detail (recommended)"), value: "overview" },
-        { text: i18n("Cards"), value: "cards" },
-        { text: i18n("Dense cards"), value: "dense" },
-        { text: i18n("Compact list"), value: "list" },
-        { text: i18n("Circle grid"), value: "circles" },
-        { text: i18n("ASCII dashboard"), value: "ascii" }
     ]
 
     readonly property var colorModeModel: [
@@ -230,7 +198,6 @@ Item {
     //   • < current → migrate only safe equivalences.
     Component.onCompleted: {
         const hasExisting = (cfg_compact_style !== "" && cfg_compact_style !== undefined)
-                         || (cfg_expanded_style !== "" && cfg_expanded_style !== undefined)
                          || (cfg_color_mode !== "" && cfg_color_mode !== undefined)
         if (!cfg_appearance_preset_version || cfg_appearance_preset_version < 1) {
             if (hasExisting) {
@@ -370,6 +337,7 @@ Item {
             showPercent: cfg_compact_show_percent
             showName: cfg_compact_show_name
             barHeight: cfg_compact_bar_height
+            iconSize: cfg_compact_icon_size
             circleSize: cfg_compact_circle_size
             asciiCells: cfg_ascii_width
         }
@@ -555,6 +523,14 @@ Item {
             onMoved: cfg_compact_bar_height = Math.round(value)
         }
 
+        Label { text: i18n("Logo size: %1 px", cfg_compact_icon_size); opacity: 0.7 }
+        Slider {
+            Layout.fillWidth: true
+            from: 12; to: 32; stepSize: 1
+            value: cfg_compact_icon_size
+            onMoved: cfg_compact_icon_size = Math.round(value)
+        }
+
         Label { text: i18n("Circle size: %1 px", cfg_compact_circle_size); opacity: 0.7 }
         Slider {
             Layout.fillWidth: true
@@ -566,31 +542,6 @@ Item {
         Kirigami.Separator { Layout.fillWidth: true }
 
         Kirigami.Heading { text: i18n("Popup (on click)"); level: 3 }
-
-        Label { text: i18n("Layout"); opacity: 0.7 }
-        ComboBox {
-            id: expandedStyleBox
-            Layout.fillWidth: true
-            model: page.expandedLayoutModel
-            textRole: "text"
-            valueRole: "value"
-            Component.onCompleted: currentIndex = page.indexOfValue(model, cfg_expanded_style || "cards")
-            onActivated: {
-                cfg_expanded_style = currentValue
-                page.applyExpandedStyleDefaults(currentValue)
-            }
-        }
-
-        Label { text: i18n("Meter inside cards"); opacity: 0.7 }
-        ComboBox {
-            id: meterBox
-            Layout.fillWidth: true
-            model: page.styleModel
-            textRole: "text"
-            valueRole: "value"
-            Component.onCompleted: currentIndex = page.indexOfValue(model, cfg_expanded_meter || "bar")
-            onActivated: cfg_expanded_meter = currentValue
-        }
 
         CheckBox {
             text: i18n("Show reset countdowns")

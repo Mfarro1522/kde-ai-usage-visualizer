@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QList>
+#include <QElapsedTimer>
 
 #include "provider.h"
 
@@ -64,5 +65,6 @@ private:
     QList<Provider *> m_providers;
     QFileSystemWatcher *m_settingsWatcher = nullptr;
     QTimer *m_settingsDebounce = nullptr;
+    QElapsedTimer m_lastRefresh;
     int m_activeRefreshes = 0;
 };

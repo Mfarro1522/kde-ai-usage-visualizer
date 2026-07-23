@@ -2,7 +2,6 @@
 // (PLAN_REDISENO_UI_KDE.md §7.2 / Fase 4).
 //
 // Pure presenter: takes a provider gadget, an accent and display flags. It:
-//   • shows the provider name + icon;
 //   • draws a large ring of the provider's TIGHTEST window (not an arbitrary
 //     one), labelled "tightest" or the window name;
 //   • lists all windows as LimitRows beside/below the ring;
@@ -50,27 +49,6 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         spacing: uiTokens.spacingMd
-
-        // ── Header: icon + name ──────────────────────────────────────────
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: uiTokens.spacingSm
-
-            Kirigami.Icon {
-                Layout.preferredWidth: uiTokens.iconSm
-                Layout.preferredHeight: uiTokens.iconSm
-                source: (root.provider && root.provider.brandIconPath && root.provider.brandIconPath.length > 0)
-                        ? root.provider.brandIconPath
-                        : "preferences-system-network"
-            }
-            PlasmaComponents.Label {
-                Layout.fillWidth: true
-                text: root.provider ? root.provider.name : ""
-                font.weight: Font.DemiBold
-                font.pixelSize: Kirigami.Theme.defaultFont.pixelSize + 1
-                elide: Text.ElideRight
-            }
-        }
 
         // ── Operational states (no data) ────────────────────────────────
         Item {

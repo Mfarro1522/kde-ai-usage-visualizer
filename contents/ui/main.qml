@@ -16,7 +16,6 @@ PlasmoidItem {
 
     readonly property var cfg: Plasmoid.configuration
     readonly property string compactStyle: (cfg.compact_style || "bar").toLowerCase()
-    readonly property string expandedStyle: (cfg.expanded_style || "cards").toLowerCase()
     readonly property string colorMode: (cfg.color_mode || (cfg.use_brand_colors === false ? "palette" : "brand")).toLowerCase()
 
     preferredRepresentation: compactRepresentation
@@ -75,7 +74,7 @@ PlasmoidItem {
         const gap = 6
         let w = pad
         if (cfg.compact_show_icon !== false)
-            w += 16 + gap
+            w += (cfg.compact_icon_size || 22) + gap
         if (cfg.compact_show_name)
             w += 52 + gap
 
@@ -98,18 +97,9 @@ PlasmoidItem {
     }
 
     function expandedContentWidth() {
-        const style = expandedStyle
-        const n = Math.max(1, ProviderRegistry.enabledProviders.length)
-        if (style === "overview" || style === "")
-            // PLAN §7.2: target ~380–440 logical units.
-            return Math.max(340, Math.min(440, cfg.expanded_width || 400))
-        if (style === "ascii")
-            return Math.max(240, 140 + ((cfg.ascii_width || 10) + 2) * 9)
-        if (style === "circles")
-            return Math.max(220, Math.min(520, n * 104 + 32))
-        if (style === "list" || style === "dense")
-            return Math.max(300, Math.min(420, cfg.expanded_width || 340))
-        return Math.max(320, cfg.expanded_width || 380)
+        // The popup has one maintained layout. Keep the user-controlled width
+        // while constraining it to the range the focused detail supports.
+        return Math.max(320, Math.min(560, cfg.expanded_width || 380))
     }
 
     Component.onCompleted: {
@@ -148,9 +138,12 @@ PlasmoidItem {
     // with selection resolution.
 
     onExpandedChanged: {
-        if (expanded) {
+        if (root.expanded) {
             ProviderRegistry.recheckAll()
-            ProviderRegistry.refreshAll()
+            // The startup/periodic timer may already have a cycle in flight.
+            // Avoid launching the CLI providers twice when the popup opens.
+            if (!ProviderRegistry.refreshBusy)
+                ProviderRegistry.refreshAll()
         }
     }
 
@@ -188,6 +181,7 @@ PlasmoidItem {
             showPercent: cfg.compact_show_percent !== false
             showName: !!cfg.compact_show_name
             barHeight: cfg.compact_bar_height || 6
+            iconSize: cfg.compact_icon_size || 22
             circleSize: cfg.compact_circle_size || 18
             asciiCells: cfg.ascii_width || 8
             refreshing: ProviderRegistry.enabledProviders.some(p => p && p.state === 0)
@@ -201,22 +195,12 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: expandedView
 
-        readonly property bool dense: !!cfg.expanded_dense || layoutStyle === "dense" || layoutStyle === "list"
-        readonly property string layoutStyle: root.expandedStyle
-        // "overview" is the redesigned summary+detail layout (Fase 4). It is
-        // the default for fresh installs; legacy styles stay available in the
-        // Advanced section of Appearance (PLAN §9 Fase 4 / §10).
-        readonly property bool showOverview: layoutStyle === "overview" || layoutStyle === ""
-        readonly property bool showCards: !showOverview && (layoutStyle === "cards"
-                                         || layoutStyle === "dense"
-                                         || layoutStyle === "list")
-        readonly property bool showCircles: layoutStyle === "circles"
-        readonly property bool showAscii: layoutStyle === "ascii"
+        readonly property bool dense: !!cfg.expanded_dense
         readonly property int outerPad: dense ? 10 : 14
 
         // Width: style-aware; height: always hug content (no empty vertical space)
         Layout.preferredWidth: root.expandedContentWidth()
-        Layout.minimumWidth: showAscii ? 220 : 280
+        Layout.minimumWidth: 320
         Layout.preferredHeight: Math.ceil(contentColumn.implicitHeight + outerPad * 2)
         Layout.minimumHeight: Layout.preferredHeight
         Layout.maximumHeight: Layout.preferredHeight
@@ -255,22 +239,17 @@ PlasmoidItem {
             CriticalLimitSummary {
                 Layout.fillWidth: true
                 enabledProviders: ProviderRegistry.enabledProviders
-                accentFor: (provider, index) => root.accentFor(provider, index)
-                refreshing: ProviderRegistry.refreshBusy
                 onConfigureRequested: {
                     const action = Plasmoid.internalAction("configure")
                     if (action) action.trigger()
                 }
-                onProviderSelected: (name) => { root.selectedProvider = name }
             }
 
-            // ── Overview layout (Fase 4): selector + focused detail ───────
-            // Replaces the wall of cards with compact navigation. One provider
-            // detailed at a time; the selector drives selectedProvider, which
-            // also updates the compact representation (PLAN §7.2).
+            // One focused provider at a time. The selector also drives the
+            // compact panel representation.
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: expandedView.showOverview && ProviderRegistry.enabledProviders.length > 0
+                visible: ProviderRegistry.enabledProviders.length > 0
                 spacing: expandedView.dense ? 6 : 10
 
                 ProviderSelector {
@@ -299,111 +278,6 @@ PlasmoidItem {
                     dense: expandedView.dense
                     showResets: cfg.expanded_show_resets !== false
                     refreshing: ProviderRegistry.refreshBusy
-                }
-            }
-
-            // ── Legacy card layout (transition, PLAN §9 Fase 4) ────────────
-            Repeater {
-                model: expandedView.showCards ? ProviderRegistry.enabledProviders : []
-                delegate: ProviderCard {
-                    required property var modelData
-                    required property int index
-                    Layout.fillWidth: true
-                    provider: modelData
-                    providerIndex: index
-                    accentOverride: root.accentFor(modelData, index)
-                    isSelected: modelData && modelData.name === root.selectedProvider
-                    dense: expandedView.dense
-                    onSwitchTo: {
-                        if (modelData)
-                            root.selectedProvider = modelData.name
-                    }
-                }
-            }
-
-            Flow {
-                id: circleFlow
-                Layout.fillWidth: true
-                Layout.preferredHeight: expandedView.showCircles ? implicitHeight : 0
-                spacing: 10
-                visible: expandedView.showCircles
-                Repeater {
-                    model: expandedView.showCircles ? ProviderRegistry.enabledProviders : []
-                    delegate: Item {
-                        required property var modelData
-                        width: 92
-                        height: 100
-                        required property int index
-                        readonly property var lim: (modelData && modelData.limits && modelData.limits.length)
-                                                   ? modelData.limits[0] : null
-                        readonly property color brand: root.accentFor(modelData, index)
-
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 6
-                            CircleMeter {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                width: 52
-                                height: 52
-                                lineWidth: 5
-                                fraction: lim ? lim.remainingPercent / 100 : 0
-                                accent: brand
-                                showPercent: true
-                            }
-                            PlasmaComponents.Label {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: modelData ? modelData.name : ""
-                                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-                                color: brand
-                            }
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: if (modelData) root.selectedProvider = modelData.name
-                        }
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 8
-                            color: "transparent"
-                            border.width: modelData && modelData.name === root.selectedProvider ? 2 : 0
-                            border.color: brand
-                        }
-                    }
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: expandedView.showAscii ? implicitHeight : 0
-                spacing: 3
-                visible: expandedView.showAscii
-                Repeater {
-                    model: expandedView.showAscii ? ProviderRegistry.enabledProviders : []
-                    delegate: PlasmaComponents.Label {
-                        required property var modelData
-                        required property int index
-                        Layout.fillWidth: true
-                        font.family: "monospace"
-                        font.pixelSize: 12
-                        color: root.accentFor(modelData, index)
-                        text: {
-                            if (!modelData) return ""
-                            const lim = (modelData.limits && modelData.limits.length) ? modelData.limits[0] : null
-                            const pct = lim ? Math.round(lim.remainingPercent) : -1
-                            const cells = cfg.ascii_width || 10
-                            const f = pct < 0 ? 0 : Math.round(cells * pct / 100)
-                            let bar = "["
-                            for (let i = 0; i < cells; ++i) bar += (i < f) ? "█" : "░"
-                            bar += "]"
-                            const name = (modelData.name + "            ").slice(0, 12)
-                            const p = pct < 0 ? "  —" : ((pct < 10 ? "  " : (pct < 100 ? " " : "")) + pct + "%")
-                            return name + " " + bar + " " + p
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: if (modelData) root.selectedProvider = modelData.name
-                        }
-                    }
                 }
             }
 

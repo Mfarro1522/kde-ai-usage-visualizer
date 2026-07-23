@@ -1,11 +1,11 @@
-// ProviderSelector — horizontal, scrollable list of provider tabs
+// ProviderSelector — horizontal, scrollable list of provider icons
 // (PLAN_REDISENO_UI_KDE.md §7.2 / Fase 4).
 //
 // Replaces the "wall of cards" with compact navigation. Accessible: each tab
 // is a real button, arrow keys move between them, Enter/Space activates. When
 // there are more providers than fit, a horizontal ScrollView handles overflow
-// without a custom scrollbar (native Plasma styling). Brand colour stays on
-// the per-button icon/dot; the selected tab is marked by the theme highlight.
+// without a custom scrollbar (native Plasma styling). The selected icon is
+// highlighted while the rest stay intentionally subdued.
 
 import QtQuick
 import QtQuick.Layouts
@@ -25,7 +25,7 @@ FocusScope {
     // Bug A fix: original used scroller.implicitHeight where scroller had
     // anchors.fill: parent, hence implicitHeight == 0 → parent collapses to 0
     // and tabs invisible. Height now comes from the real Row content.
-    implicitHeight: rowLayout.implicitHeight > 0 ? rowLayout.implicitHeight : 36
+    implicitHeight: rowLayout.implicitHeight > 0 ? rowLayout.implicitHeight : 32
     implicitWidth: 0 // fill via Layout
 
     function _index() {
@@ -41,7 +41,7 @@ FocusScope {
     Flickable {
         id: scroller
         anchors.fill: parent
-        contentWidth: rowLayout.implicitWidth
+        contentWidth: rowLayout.width
         contentHeight: rowLayout.implicitHeight
         clip: true
         flickableDirection: Flickable.HorizontalFlick
@@ -62,6 +62,9 @@ FocusScope {
 
         RowLayout {
             id: rowLayout
+            width: Math.max(scroller.width,
+                            root.providers.length * 34
+                            + Math.max(0, root.providers.length - 1) * spacing)
             height: parent.height
             spacing: uiTokens.spacingXs
             Repeater {
@@ -72,6 +75,10 @@ FocusScope {
                     provider: modelData
                     brand: root.accentFor(modelData, index)
                     selected: modelData && modelData.name === root.selectedName
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: Math.max(34,
+                        (scroller.width - Math.max(0, root.providers.length - 1) * rowLayout.spacing)
+                        / Math.max(1, root.providers.length))
                     Layout.alignment: Qt.AlignVCenter
                     onClicked: if (modelData) root.selected(modelData.name)
                     // Arrow-key navigation between siblings (PLAN §6.6).

@@ -82,8 +82,6 @@ function appearanceDefaults() {
         compact_width: 120,
         compact_bar_height: 6,
         compact_circle_size: 18,
-        expanded_style: "cards",
-        expanded_meter: "bar",
         expanded_show_resets: true,
         expanded_show_header: true,
         expanded_show_footer: true,

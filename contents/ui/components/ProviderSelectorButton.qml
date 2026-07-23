@@ -1,13 +1,12 @@
 // ProviderSelectorButton — one tab in the popup's provider selector
 // (PLAN_REDISENO_UI_KDE.md §7.2 / Fase 4).
 //
-// Accessible by keyboard (it is a real AbstractButton, not a MouseArea), with
-// selection from the theme highlight colour and brand colour limited to the
-// icon/dot so identity reads without flooding text. Compact footprint so the
-// selector scales to ~6 providers before scrolling.
+// Accessible by keyboard (it is a real AbstractButton, not a MouseArea).
+// The selector is deliberately icon-only: the focused detail immediately
+// below already shows the provider name and quota, so repeating those values
+// in every tab only adds visual noise.
 
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
@@ -26,18 +25,15 @@ QQC2.AbstractButton {
     readonly property string health: Model.providerHealth(provider, Date.now())
     readonly property var tightest: provider ? Model.tightestLimit(provider) : null
     readonly property int pct: tightest ? Model.roundedPercent(tightest.remainingPercent) : -1
-    readonly property bool showPct: pct >= 0 && health !== "loading"
-
-    implicitWidth: row.implicitWidth + uiTokens.padSm * 2
-    implicitHeight: row.implicitHeight + uiTokens.spacingXs * 2
+    implicitWidth: 34
+    implicitHeight: 32
     padding: 0
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     checkable: false
 
     background: Rectangle {
-        radius: uiTokens.radiusPill
-        // Selection colour comes from the theme; brand only tints subtly.
+        radius: uiTokens.radiusSm
         color: btn.selected
                ? Qt.rgba(uiTokens.highlightColor.r, uiTokens.highlightColor.g, uiTokens.highlightColor.b, 0.22)
                : (btn.hovered ? uiTokens.surfaceWash : "transparent")
@@ -53,16 +49,13 @@ QQC2.AbstractButton {
         }
     }
 
-    contentItem: RowLayout {
-        id: row
-        spacing: uiTokens.spacingXs
-
-        // Brand identity: icon if available, else a brand-coloured dot with the
-        // initial. Brand stays a signal, never the text colour.
+    contentItem: Item {
         Item {
-            Layout.preferredWidth: 16
-            Layout.preferredHeight: 16
-            Layout.alignment: Qt.AlignVCenter
+            width: 20
+            height: 20
+            anchors.centerIn: parent
+            opacity: btn.selected ? 1.0 : (btn.hovered ? 0.78 : 0.42)
+
             Kirigami.Icon {
                 anchors.fill: parent
                 visible: btn.provider && btn.provider.brandIconPath && btn.provider.brandIconPath.length > 0
@@ -82,46 +75,6 @@ QQC2.AbstractButton {
                 }
             }
         }
-
-        PlasmaComponents.Label {
-            Layout.alignment: Qt.AlignVCenter
-            text: btn.provider ? btn.provider.name : ""
-            font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-            font.weight: btn.selected ? Font.DemiBold : Font.Normal
-            color: uiTokens.textColor
-            elide: Text.ElideRight
-            Layout.maximumWidth: 90
-        }
-
-        // Tightest percent badge (theme text colour; severity dot beside it).
-        PlasmaComponents.Label {
-            visible: btn.showPct
-            Layout.alignment: Qt.AlignVCenter
-            text: btn.pct + "%"
-            font.pixelSize: Kirigami.Theme.smallFont.pixelSize - 1
-            font.weight: Font.DemiBold
-            color: uiTokens.mutedTextColor
-        }
-        Rectangle {
-            visible: btn.showPct
-            Layout.alignment: Qt.AlignVCenter
-            Layout.preferredWidth: 6; Layout.preferredHeight: 6
-            radius: 3
-            color: {
-                var sev = Model.severity(btn.tightest.remainingPercent)
-                return sev === "critical" ? uiTokens.negativeColor
-                       : sev === "attention" ? uiTokens.neutralColor
-                       : btn.brand
-            }
-        }
-
-        // Loading spinner instead of a number.
-        QQC2.BusyIndicator {
-            visible: btn.health === "loading"
-            Layout.alignment: Qt.AlignVCenter
-            Layout.preferredWidth: 12; Layout.preferredHeight: 12
-            running: visible
-        }
     }
 
     Accessible.name: provider ? provider.name : ""
@@ -132,6 +85,15 @@ QQC2.AbstractButton {
         return provider.statusMessage || i18n("No data")
     }
     Accessible.role: Accessible.PageTab // selectable tab in a tablist
+
+    QQC2.ToolTip.text: {
+        if (!provider) return ""
+        if (health === "loading") return i18n("%1 · Updating…", provider.name)
+        if (pct >= 0) return i18n("%1 · %2% left", provider.name, pct)
+        return provider.name
+    }
+    QQC2.ToolTip.visible: hovered
+    QQC2.ToolTip.delay: 500
 
     UiTokens { id: uiTokens }
 }

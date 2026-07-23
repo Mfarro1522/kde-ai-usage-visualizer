@@ -40,6 +40,7 @@ Item {
     property bool showPercent: true
     property bool showName: false
     property int barHeight: 6
+    property int iconSize: 22
     property int circleSize: 18
     property int asciiCells: 8
     property bool refreshing: false          // hint: a cycle is in progress
@@ -98,7 +99,12 @@ Item {
         // element, so it doubles as the state indicator via its badge.
         Kirigami.Icon {
             visible: root.showIcon
-            Layout.preferredWidth: root.tight ? Math.min(root.availHeight - 6, ui.iconXs + 4) : ui.iconXs
+            // The provider logo has its own configurable size. Keep it inside
+            // the panel's height on vertical/narrow panels, but do not tie it
+            // to circleSize: that setting belongs only to the ring meter.
+            Layout.preferredWidth: root.tight
+                ? Math.min(Math.max(12, root.availHeight - 2), root.iconSize)
+                : Math.max(12, root.iconSize)
             Layout.preferredHeight: width
             Layout.alignment: Qt.AlignVCenter
             source: (root.provider && root.provider.brandIconPath && root.provider.brandIconPath.length > 0)

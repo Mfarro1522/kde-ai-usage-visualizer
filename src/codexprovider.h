@@ -4,6 +4,7 @@
 #include <QProcess>
 #include <QByteArray>
 #include <QJsonObject>
+#include <QTimer>
 
 /// OpenAI Codex — JSON-RPC via `codex app-server` (reuses ~/.codex/auth.json).
 class CodexProvider : public Provider {
@@ -21,6 +22,7 @@ private slots:
     void onReadyRead();
     void onFinished(int code, QProcess::ExitStatus st);
     void onError(QProcess::ProcessError err);
+    void onTimeout();
 
 private:
     enum class Phase { Idle, Init, Fetching, Done };
@@ -29,9 +31,11 @@ private:
     void handleLine(const QByteArray &line);
     void finishOk();
     void fail(const QString &msg);
+    void stopProcess();
 
     QProcess *m_proc = nullptr;
     QByteArray m_buf;
+    QTimer m_timeout;
     Phase m_phase = Phase::Idle;
     int m_nextId = 1;
     int m_initId = -1;

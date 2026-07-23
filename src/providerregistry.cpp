@@ -157,6 +157,18 @@ Provider *ProviderRegistry::providerByName(const QString &name) const {
 }
 
 void ProviderRegistry::refreshAll() {
+    // Plasma can deliver several refresh triggers together (startup timer,
+    // popup opening and external-settings notification). A completed CLI RPC
+    // may be followed immediately by another trigger, so checking only the
+    // current Loading state is not enough. Coalesce those triggers into one
+    // cycle and leave a short quiet period after completion.
+    constexpr qint64 kRefreshCoalesceMs = 15000;
+    if (m_lastRefresh.isValid()) {
+        if (refreshBusy() || m_lastRefresh.elapsed() < kRefreshCoalesceMs)
+            return;
+    }
+    m_lastRefresh.restart();
+
     // Settings dialog is a separate process — re-read enable flags from disk.
     for (auto *p : m_providers)
         p->reloadEnabledFromSettings();

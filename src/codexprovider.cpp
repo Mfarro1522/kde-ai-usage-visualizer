@@ -7,18 +7,22 @@
 #include <QJsonArray>
 #include <QDebug>
 #include <QDir>
+#include <QPointer>
 
 CodexProvider::CodexProvider(QObject *parent)
     : Provider(QStringLiteral("Codex"), parent)
 {
     m_accent = QColor("#10A37F");
+    m_timeout.setSingleShot(true);
+    m_timeout.setInterval(10000);
+    connect(&m_timeout, &QTimer::timeout, this, &CodexProvider::onTimeout);
     recheckAvailability();
 }
 
 CodexProvider::~CodexProvider() {
     if (m_proc) {
         m_proc->kill();
-        m_proc->deleteLater();
+        m_proc->waitForFinished(1000);
         m_proc = nullptr;
     }
 }
@@ -46,7 +50,11 @@ void CodexProvider::recheckAvailability() {
 }
 
 void CodexProvider::refresh() {
-    if (m_phase != Phase::Idle && m_phase != Phase::Done)
+    // A successful RPC has already updated the visible snapshot before the
+    // dedicated app-server process finishes shutting down. Do not start a new
+    // process during that short Done phase: signals from the old process would
+    // otherwise race with and fail the new request.
+    if (m_phase != Phase::Idle)
         return;
 
     recheckAvailability();
@@ -55,15 +63,10 @@ void CodexProvider::refresh() {
         return;
     }
 
-    if (m_proc) {
-        m_proc->kill();
-        m_proc->deleteLater();
-        m_proc = nullptr;
-    }
-
     m_buf.clear();
     m_phase = Phase::Init;
     setState(ProviderState::Loading);
+    m_timeout.start();
 
     m_proc = new QProcess(this);
     connect(m_proc, &QProcess::started, this, &CodexProvider::onStarted);
@@ -79,6 +82,9 @@ void CodexProvider::refresh() {
 }
 
 void CodexProvider::onStarted() {
+    if (sender() != m_proc)
+        return;
+
     QJsonObject clientInfo{{QStringLiteral("name"), QStringLiteral("planfuel")},
                            {QStringLiteral("version"), QStringLiteral("0.3.0")}};
     QJsonObject params{{QStringLiteral("clientInfo"), clientInfo}};
@@ -89,7 +95,8 @@ void CodexProvider::onStarted() {
 }
 
 void CodexProvider::onReadyRead() {
-    if (!m_proc) return;
+    if (!m_proc || sender() != m_proc)
+        return;
     m_buf.append(m_proc->readAllStandardOutput());
     while (true) {
         int nl = m_buf.indexOf('\n');
@@ -123,23 +130,47 @@ void CodexProvider::handleLine(const QByteArray &line) {
         return;
 
     if (id == m_initId) {
-        sendJson({{QStringLiteral("method"), QStringLiteral("initialized")}});
+        sendJson({
+            {QStringLiteral("method"), QStringLiteral("initialized")},
+            {QStringLiteral("params"), QJsonObject{}},
+        });
         m_limitsId = m_nextId++;
         m_phase = Phase::Fetching;
-        sendJson({{QStringLiteral("id"), m_limitsId},
-                  {QStringLiteral("method"), QStringLiteral("account/rateLimits/read")}});
+        sendJson({
+            {QStringLiteral("id"), m_limitsId},
+            {QStringLiteral("method"), QStringLiteral("account/rateLimits/read")},
+            {QStringLiteral("params"), QJsonValue(QJsonValue::Null)},
+        });
         return;
     }
 
     if (id == m_limitsId) {
         QJsonObject root = msg.value(QStringLiteral("result")).toObject();
         QJsonObject rate = root.value(QStringLiteral("rateLimits")).toObject();
+        if (rate.isEmpty()) {
+            const QJsonObject buckets =
+                root.value(QStringLiteral("rateLimitsByLimitId")).toObject();
+            rate = buckets.value(QStringLiteral("codex")).toObject();
+            if (rate.isEmpty() && !buckets.isEmpty())
+                rate = buckets.constBegin().value().toObject();
+        }
         if (rate.isEmpty())
             rate = root; // some versions nest differently
 
-        auto parseWin = [](const QString &label, const QJsonObject &win) {
+        auto parseWin = [](const QString &fallbackLabel, const QJsonObject &win) {
             UsageLimit lim;
-            lim.label = label;
+            const qint64 durationMins =
+                qint64(win.value(QStringLiteral("windowDurationMins")).toDouble(
+                    win.value(QStringLiteral("window_duration_mins")).toDouble()));
+            if (durationMins == 300)
+                lim.label = QStringLiteral("Session");
+            else if (durationMins == 10080)
+                lim.label = QStringLiteral("Weekly");
+            else if (durationMins > 0 && durationMins % 60 == 0)
+                lim.label = QStringLiteral("%1h").arg(durationMins / 60);
+            else
+                lim.label = fallbackLabel;
+
             lim.total = 100.0;
             lim.unit = QStringLiteral("%");
             if (win.isEmpty()) return lim;
@@ -147,6 +178,17 @@ void CodexProvider::handleLine(const QByteArray &line) {
                 win.value(QStringLiteral("used_percent")).toDouble());
             lim.resetDescription = win.value(QStringLiteral("resetDescription")).toString(
                 win.value(QStringLiteral("reset_description")).toString());
+            if (lim.resetDescription.isEmpty()) {
+                const qint64 resetsAt =
+                    qint64(win.value(QStringLiteral("resetsAt")).toDouble(
+                        win.value(QStringLiteral("resets_at")).toDouble()));
+                if (resetsAt > 0) {
+                    lim.resetDescription = formatResetFromSecs(
+                        QDateTime::currentSecsSinceEpoch() < resetsAt
+                            ? resetsAt - QDateTime::currentSecsSinceEpoch()
+                            : 0);
+                }
+            }
             return lim;
         };
 
@@ -159,18 +201,10 @@ void CodexProvider::handleLine(const QByteArray &line) {
         if (secondary.isEmpty())
             secondary = rate.value(QStringLiteral("secondary_window")).toObject();
 
-        snap.limits.append(parseWin(QStringLiteral("Session"), primary));
-        snap.limits.append(parseWin(QStringLiteral("Weekly"), secondary));
-
-        // Drop empty windows
-        QList<UsageLimit> cleaned;
-        for (const auto &l : snap.limits) {
-            if (l.total > 0 && (l.used > 0 || !l.resetDescription.isEmpty() || !primary.isEmpty()))
-                cleaned.append(l);
-        }
-        if (cleaned.isEmpty() && (!primary.isEmpty() || !secondary.isEmpty()))
-            cleaned = snap.limits;
-        snap.limits = cleaned;
+        if (!primary.isEmpty())
+            snap.limits.append(parseWin(QStringLiteral("Session"), primary));
+        if (!secondary.isEmpty())
+            snap.limits.append(parseWin(QStringLiteral("Weekly"), secondary));
 
         if (snap.limits.isEmpty()) {
             fail(QStringLiteral("No rate limits in response"));
@@ -189,22 +223,26 @@ void CodexProvider::sendJson(const QJsonObject &obj) {
 }
 
 void CodexProvider::finishOk() {
+    m_timeout.stop();
     m_phase = Phase::Done;
-    if (m_proc) {
-        m_proc->terminate();
-    }
+    stopProcess();
 }
 
 void CodexProvider::fail(const QString &msg) {
+    m_timeout.stop();
     qWarning() << "CodexProvider:" << msg;
     setStatusMessage(msg);
     setState(ProviderState::Error);
     m_phase = Phase::Done;
-    if (m_proc)
-        m_proc->terminate();
+    stopProcess();
 }
 
 void CodexProvider::onFinished(int, QProcess::ExitStatus) {
+    auto *finishedProcess = qobject_cast<QProcess *>(sender());
+    if (!m_proc || finishedProcess != m_proc)
+        return;
+
+    m_timeout.stop();
     if (m_phase != Phase::Done && m_phase != Phase::Idle) {
         // Unexpected exit before we got data
         if (state() == ProviderState::Loading) {
@@ -213,11 +251,41 @@ void CodexProvider::onFinished(int, QProcess::ExitStatus) {
         }
     }
     m_phase = Phase::Idle;
+    m_proc->deleteLater();
+    m_proc = nullptr;
 }
 
 void CodexProvider::onError(QProcess::ProcessError err) {
+    auto *failedProcess = qobject_cast<QProcess *>(sender());
+    if (!m_proc || failedProcess != m_proc)
+        return;
+
+    m_timeout.stop();
     if (m_phase == Phase::Done) return;
-    Q_UNUSED(err);
     fail(QStringLiteral("Failed to start codex CLI"));
-    m_phase = Phase::Idle;
+    // FailedToStart does not guarantee a finished() signal, so release the
+    // process here. Other errors finish through onFinished().
+    if (err == QProcess::FailedToStart) {
+        m_phase = Phase::Idle;
+        m_proc->deleteLater();
+        m_proc = nullptr;
+    }
+}
+
+void CodexProvider::onTimeout() {
+    if (m_phase == Phase::Idle || m_phase == Phase::Done)
+        return;
+    fail(QStringLiteral("Codex CLI timed out while loading usage"));
+}
+
+void CodexProvider::stopProcess() {
+    if (!m_proc || m_proc->state() == QProcess::NotRunning)
+        return;
+
+    m_proc->terminate();
+    QPointer<QProcess> process = m_proc;
+    QTimer::singleShot(1000, m_proc, [process]() {
+        if (process && process->state() != QProcess::NotRunning)
+            process->kill();
+    });
 }

@@ -47,8 +47,11 @@ ColumnLayout {
         var bits = []
         // Provider count — pluralised.
         bits.push(i18np("1 provider", "%1 providers", f.enabledCount))
-        if (f.anyLoading && f.dataCount === 0)
-            return bits.join(" · ") + " · " + i18n("syncing…")
+        // Use the registry's real cycle state. Providers with cached values
+        // are intentionally classified as active while they refresh, so the
+        // aggregate health alone cannot explain a visible spinner.
+        if (root.refreshing)
+            return bits.join(" · ") + " · " + i18n("updating quotas…")
         if (f.anyError && f.dataCount === 0)
             return bits.join(" · ") + " · " + i18n("refresh failed")
         if (f.dataCount > 0) {

@@ -18,13 +18,10 @@
         <entry name="compact_show_name" type="Bool"><default>false</default></entry>
         <entry name="compact_width" type="Int"><default>120</default></entry>
         <entry name="compact_bar_height" type="Int"><default>6</default></entry>
+        <entry name="compact_icon_size" type="Int"><default>22</default></entry>
         <entry name="compact_circle_size" type="Int"><default>18</default></entry>
 
-        <!-- Popup (expanded). "overview" is the redesigned summary+detail
-             layout and the default for fresh installs; legacy styles
-             (cards/dense/list/circles/ascii) remain selectable. -->
-        <entry name="expanded_style" type="String"><default>overview</default></entry>
-        <entry name="expanded_meter" type="String"><default>bar</default></entry>
+        <!-- Popup (expanded): one summary + focused-detail layout. -->
         <entry name="expanded_show_resets" type="Bool"><default>true</default></entry>
         <entry name="expanded_show_header" type="Bool"><default>true</default></entry>
         <entry name="expanded_show_footer" type="Bool"><default>true</default></entry>
@@ -63,4 +60,3 @@
         <entry name="debug_fixtures" type="Bool"><default>false</default></entry>
     </group>
 </kcfg>
-
