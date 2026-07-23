@@ -18,6 +18,7 @@ if(ECM_FOUND)
     set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
     include(KDEInstallDirs)
     include(KDECMakeSettings OPTIONAL)
+    include(ECMPoQmTools OPTIONAL RESULT_VARIABLE _ecm_poqm)
 endif()
 
 # Plasma C++ libs are NOT required — this is a QML applet + pure Qt network plugin.

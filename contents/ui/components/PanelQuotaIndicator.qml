@@ -286,7 +286,7 @@ Item {
             if (t) lines.push(i18n("Tightest: %1 — %2% left", t.label, Model.roundedPercent(t.remainingPercent)))
             for (var i = 0; i < lims.length; ++i) {
                 if (lims[i] === t) continue
-                lines.push(lims[i].label + ": " + Model.roundedPercent(lims[i].remainingPercent) + i18n("% left"))
+                lines.push(i18n("%1: %2% left", lims[i].label, Model.roundedPercent(lims[i].remainingPercent)))
             }
             // age note
             if (root.provider.lastUpdated) {
@@ -305,7 +305,7 @@ Item {
         // Clicks are nested INSIDE ToolTipArea so the tooltip's hover detection
         // (it uses filtersChildMouseEvents) keeps working. This mirrors the
         // proven pattern from the legacy compact block.
-        QQC2.MouseArea {
+        MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton
             cursorShape: Qt.PointingHandCursor

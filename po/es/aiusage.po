@@ -1,0 +1,345 @@
+# Spanish translations for the AI Usage Visualizer plasmoid.
+# This is a seed catalog covering the redesigned UI (PLAN_REDISENO_UI_KDE.md
+# Fase 8). It is regenerable: run the project's Messages.sh under KDE's i18n
+# tooling to produce a full .pot, then msgmerge this file against it.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: aiusage\n"
+"Report-Msgid-Bugs-To: https://github.com/Mfarro1522/aiusage\n"
+"PO-Revision-Date: 2026-07-22 00:00+0000\n"
+"Last-Translator: AI Usage Visualizer contributors\n"
+"Language-Team: Spanish <kde-i18n-doc@kde.org>\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# ── Popup header / titles ────────────────────────────────────────────────
+msgid "AI Usage"
+msgstr "Uso de IA"
+
+msgid "Refresh"
+msgstr "Actualizar"
+
+msgid "Refresh now"
+msgstr "Actualizar ahora"
+
+msgid "Updating…"
+msgstr "Actualizando…"
+
+msgid "Updating quotas"
+msgstr "Actualizando cuotas"
+
+msgid "Refresh all providers"
+msgstr "Actualizar todos los proveedores"
+
+msgid "Refresh quotas"
+msgstr "Actualizar cuotas"
+
+# ── Sync health / freshness (plurals) ────────────────────────────────────
+msgid "1 provider"
+msgid_plural "%1 providers"
+msgstr[0] "1 proveedor"
+msgstr[1] "%1 proveedores"
+
+msgid "updated just now"
+msgstr "actualizado ahora"
+
+msgid "updated %1m ago"
+msgstr "actualizado hace %1m"
+
+msgid "updated %1h ago"
+msgstr "actualizado hace %1h"
+
+msgid "updated %1d ago"
+msgstr "actualizado hace %1d"
+
+msgid "syncing…"
+msgstr "sincronizando…"
+
+msgid "refresh failed"
+msgstr "falló la actualización"
+
+msgctxt "partial sync"
+msgid "1 failed"
+msgid_plural "%1 failed"
+msgstr[0] "1 fallido"
+msgstr[1] "%1 fallidos"
+
+msgctxt "not all providers have data"
+msgid "partial"
+msgstr "parcial"
+
+msgid "Data may be outdated"
+msgstr "Los datos pueden estar desactualizados"
+
+msgid "Last update failed — showing cached data"
+msgstr "La última actualización falló — mostrando datos en caché"
+
+# ── Critical summary ─────────────────────────────────────────────────────
+msgid "Critical"
+msgstr "Crítico"
+
+msgid "Running low"
+msgstr "Casi agotado"
+
+msgid "This window is closest to its limit."
+msgstr "Esta ventana está más cerca de su límite."
+
+msgctxt "limit window — percent left"
+msgid "%1 — %2% left"
+msgstr "%1 — %2 % restante"
+
+msgid "Couldn't refresh quotas"
+msgstr "No se pudieron actualizar las cuotas"
+
+msgid "Check your connection and try again."
+msgstr "Comprueba tu conexión e inténtalo de nuevo."
+
+msgid "No provider data yet"
+msgstr "Aún no hay datos de proveedores"
+
+msgid "Enable a provider in Settings to see usage."
+msgstr "Habilita un proveedor en Ajustes para ver el uso."
+
+msgid "Configure…"
+msgstr "Configurar…"
+
+# ── Provider detail / limits ─────────────────────────────────────────────
+msgid "left"
+msgstr "restante"
+
+msgid "%1% left"
+msgstr "%1 % restante"
+
+msgid "%1: %2% left"
+msgstr "%1: %2 % restante"
+
+msgctxt "label under ring"
+msgid "Tightest: %1"
+msgstr "Más ajustado: %1"
+
+# ── Footer / recovery ────────────────────────────────────────────────────
+msgid "Settings…"
+msgstr "Ajustes…"
+
+msgid "Open settings"
+msgstr "Abrir ajustes"
+
+msgid "No providers enabled. Open settings to turn some on."
+msgstr "No hay proveedores habilitados. Abre Ajustes para activar algunos."
+
+# ── Providers config page ────────────────────────────────────────────────
+msgid "Providers"
+msgstr "Proveedores"
+
+msgid "Enable providers you use. API-key providers need a key; CLI providers need the local CLI installed and signed in. Disabled providers stay out of the panel popup."
+msgstr "Habilita los proveedores que uses. Los proveedores con API key necesitan una clave; los proveedores con CLI necesitan el CLI local instalado y con sesión iniciada. Los deshabilitados no aparecen en el panel."
+
+msgid "Credentials are stored in a config file with restrictive permissions (0600). For maximum security, use a dedicated user account and avoid sharing your home directory."
+msgstr "Las credenciales se guardan en un archivo de configuración con permisos restrictivos (0600). Para mayor seguridad, usa una cuenta de usuario dedicada y evita compartir tu directorio personal."
+
+msgid "Enable the providers you use. API-key providers need a key; CLI providers need the local CLI installed and signed in. Disabled providers are hidden from the panel."
+msgstr "Habilita los proveedores que uses. Los proveedores con API key necesitan una clave; los de CLI necesitan el CLI local instalado y con sesión iniciada. Los deshabilitados se ocultan del panel."
+
+msgid "Credentials are stored with restrictive permissions (0600)."
+msgstr "Las credenciales se guardan con permisos restrictivos (0600)."
+
+msgid "More"
+msgstr "Más"
+
+msgid "Less"
+msgstr "Menos"
+
+msgid "For maximum security, use a dedicated user account and avoid sharing your home directory. Enabling a provider applies immediately; credentials are saved only when you press Save in their editor."
+msgstr "Para mayor seguridad, usa una cuenta de usuario dedicada y evita compartir tu directorio personal. Habilitar un proveedor se aplica de inmediato; las credenciales se guardan solo al pulsar Guardar en su editor."
+
+msgid "Ready"
+msgstr "Listo"
+
+msgid "Not configured"
+msgstr "Sin configurar"
+
+msgid "Setup needed"
+msgstr "Falta configuración"
+
+msgid "Coming soon"
+msgstr "Próximamente"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Loading…"
+msgstr "Cargando…"
+
+msgid "API key"
+msgstr "API key"
+
+msgid "Local service"
+msgstr "Servicio local"
+
+msgid "Local CLI"
+msgstr "CLI local"
+
+msgid "Local"
+msgstr "Local"
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "Show or hide this provider in the panel"
+msgstr "Mostrar u ocultar este proveedor en el panel"
+
+msgid "Enable %1"
+msgstr "Habilitar %1"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Saved"
+msgstr "Guardado"
+
+msgid "Z.ai coding-plan token"
+msgstr "Token del plan de codificación de Z.ai"
+
+msgid "Key (sk-cp-…)"
+msgstr "Clave (sk-cp-…)"
+
+msgid "API key for %1"
+msgstr "API key de %1"
+
+msgid "OpenCode cookie"
+msgstr "Cookie de OpenCode"
+
+msgid "OpenCode workspace id"
+msgstr "ID de espacio de trabajo de OpenCode"
+
+msgid "Cookie header from opencode.ai (optional)"
+msgstr "Cabecera cookie de opencode.ai (opcional)"
+
+msgid "Workspace id wrk_… (optional)"
+msgstr "ID de espacio de trabajo wrk_… (opcional)"
+
+msgid "Show"
+msgstr "Mostrar"
+
+msgid "Hide"
+msgstr "Ocultar"
+
+msgid "Hide key"
+msgstr "Ocultar clave"
+
+msgid "Show key"
+msgstr "Mostrar clave"
+
+msgid "Update interval"
+msgstr "Intervalo de actualización"
+
+msgid "Every 1 minute"
+msgstr "Cada 1 minuto"
+
+msgid "Every 3 minutes"
+msgstr "Cada 3 minutos"
+
+msgid "Every 5 minutes"
+msgstr "Cada 5 minutos"
+
+msgid "Every 15 minutes"
+msgstr "Cada 15 minutos"
+
+msgid "Re-detect & refresh"
+msgstr "Redetectar y actualizar"
+
+msgid "Recheck & refresh"
+msgstr "Revisar y actualizar"
+
+# ── Appearance config ────────────────────────────────────────────────────
+msgid "Appearance"
+msgstr "Apariencia"
+
+msgid "Reset to defaults"
+msgstr "Restablecer valores predeterminados"
+
+msgid "Look"
+msgstr "Aspecto"
+
+msgid "Color source"
+msgstr "Origen del color"
+
+msgid "Brand colors (per provider)"
+msgstr "Colores de marca (por proveedor)"
+
+msgid "Color palette"
+msgstr "Paleta de colores"
+
+msgid "System theme highlight"
+msgstr "Resaltado del tema del sistema"
+
+msgid "Panel shape"
+msgstr "Forma del panel"
+
+msgid "Bar"
+msgstr "Barra"
+
+msgid "Ring"
+msgstr "Anillo"
+
+msgid "Icon (percent in tooltip)"
+msgstr "Icono (porcentaje en el tooltip)"
+
+msgid "Density"
+msgstr "Densidad"
+
+msgid "Comfortable"
+msgstr "Cómoda"
+
+msgid "Compact"
+msgstr "Compacta"
+
+msgid "Show percent"
+msgstr "Mostrar porcentaje"
+
+msgid "Show icon"
+msgstr "Mostrar icono"
+
+msgid "Show provider name"
+msgstr "Mostrar nombre del proveedor"
+
+msgid "Preview"
+msgstr "Vista previa"
+
+msgid "Show advanced"
+msgstr "Mostrar avanzado"
+
+msgid "Hide advanced"
+msgstr "Ocultar avanzado"
+
+msgid "Select “Color palette” under Color source to edit palettes."
+msgstr "Selecciona «Paleta de colores» en Origen del color para editar las paletas."
+
+# ── Panel compact states ─────────────────────────────────────────────────
+msgid "No provider"
+msgstr "Sin proveedor"
+
+msgid "Open Settings to enable a provider."
+msgstr "Abre Ajustes para habilitar un proveedor."
+
+msgid "No data"
+msgstr "Sin datos"
+
+msgid "Tightest: %1 — %2% left"
+msgstr "Más ajustado: %1 — %2 % restante"
+
+msgid "Status indicator"
+msgstr "Indicador de estado"
+
+msgid "Updating"
+msgstr "Actualizando"

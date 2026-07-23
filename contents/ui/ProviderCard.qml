@@ -102,7 +102,7 @@ Rectangle {
 
             Label {
                 visible: card.hasData
-                text: Math.round(card.provider.limits[0].remainingPercent) + "% left"
+                text: i18n("%1% left", Math.round(card.provider.limits[0].remainingPercent))
                 font.weight: Font.DemiBold
                 color: card.brand
             }
@@ -125,7 +125,7 @@ Rectangle {
                     }
                     Item { Layout.fillWidth: true }
                     Label {
-                        text: Math.round(modelData.remainingPercent) + "% left"
+                        text: i18n("%1% left", Math.round(modelData.remainingPercent))
                         font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                         font.weight: Font.DemiBold
                         color: card.brand

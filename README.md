@@ -118,11 +118,46 @@ at runtime via the CLIs themselves.
 
 Open **Configure** from the widget context menu. All options live in two tabs:
 
-**Providers** — per-provider checkbox + credentials, refresh interval (1 / 3 / 5 / 15 min), recheck button.
+**Providers** — scannable status rows (icon, name, auth method, status, enable switch) with an expandable credential editor (explicit **Save / Cancel**), refresh interval (1 / 3 / 5 / 15 min), and a re-detect button.
 
-**Appearance** — panel style, popup style, color mode (brand / palette / theme), palette family, ASCII width, card radius, border toggle, reset-to-defaults.
+**Appearance** — the main choices first: **color source** (brand / palette / system highlight), **panel shape** (bar / ring / icon), **density** (comfortable / compact), show percent/icon, with a **live preview of the real panel widget**. A collapsible **Advanced** section exposes palettes, exact widths/thicknesses, ASCII width, borders, corner radius and the legacy popup layouts.
 
 Configurable keys are documented in [`contents/config/main.xml`](contents/config/main.xml).
+
+### Popup layouts
+
+- **Summary + detail** (`overview`, default for new installs) — an aggregate sync-health header, a "tightest quota" card, an accessible provider tab selector, and one provider detailed at a time.
+- Legacy layouts (**Cards**, **Dense cards**, **Compact list**, **Circle grid**, **ASCII dashboard**) remain selectable under Appearance → Advanced.
+
+## Localization
+
+The widget uses KDE's `i18n()` flow. Strings live in the QML/C++ sources; a
+Spanish catalog seed is at [`po/es/aiusage.po`](po/es/aiusage.po) and the
+extraction script at [`Messages.sh`](Messages.sh). To regenerate the catalog
+template under KDE's tooling, run `Messages.sh` then `msgmerge` the existing
+`.po` files against the produced `.pot`. See
+[docs/UI_STATE_MATRIX.md](docs/UI_STATE_MATRIX.md) for the visual test matrix.
+
+---
+
+## What's new (UI redesign)
+
+The 0.4 cycle ships a full UI/UX redesign driven by
+[PLAN_REDISENO_UI_KDE.md](PLAN_REDISENO_UI_KDE.md):
+
+- **Adaptive panel indicator** that surfaces the *tightest* limit (not an
+  arbitrary window), adapts to panel orientation/size, and communicates every
+  state without colour-only cues.
+- **Summary-first popup** answering "which quota is closest to running out?"
+  before any detail, with conservative freshness ("synced now" is never shown
+  when only one of several providers updated).
+- **Native controls** throughout — no hand-rolled translucent buttons that
+  clash with non-glassy themes.
+- **Theme-agnostic tokens**: text/background colours come from Kirigami semantic
+  roles; brand colour is a signal (icon/dot/ring/bar), never the primary text
+  colour. Works across Breeze light/dark, translucent, opaque and high-contrast.
+
+See the [Changelog](CHANGELOG.md) for the full list.
 
 ---
 

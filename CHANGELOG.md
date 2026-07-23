@@ -8,13 +8,47 @@ For the publication roadmap across phases, see [docs/PLAN_PUBLICACION.md](docs/P
 
 ## [Unreleased]
 
-### Added
-- **Local cache of last successful reading** — each provider persists its
-  latest `UsageSnapshot` to `~/.local/share/aiusage/cache/<provider>.json`
-  (mode `0600`) and reloads it on startup. The panel now shows the last
-  known quota immediately on Plasma launch and during transient network
-  failures, instead of "—" until the next fetch lands. Cache entries older
-  than 7 days are rejected as stale.
+### Added — UI/UX redesign (Phases 0–8 of PLAN_REDISENO_UI_KDE.md)
+- **Adaptive panel indicator** (`PanelQuotaIndicator`) showing the *tightest*
+  limit of the selected provider, with the percentage integrated inside the
+  ring when space allows, icon-only fallback on narrow/vertical panels, and a
+  rich tooltip. State (loading/error/stale/no-data) is conveyed with icons +
+  a badge, never colour alone.
+- **Popup "summary + detail" layout** (`overview`, default for fresh installs):
+  an aggregate sync-health header, a prominent "which quota is tightest?"
+  card, an accessible provider tab selector, and a focused detail view with a
+  large ring of the provider's tightest window. Replaces the wall of cards.
+- **Native footer** replacing the custom GlassButton: Refresh + Configure use
+  real Plasma buttons; Refresh is disabled while a cycle runs.
+- **Refresh-busy signal** on `ProviderRegistry` (`refreshBusy`) driven by real
+  Loading-state transitions, so the UI no longer guesses with timers.
+- **Redesigned Providers page**: scannable status rows (icon, name, auth chip,
+  status, enable switch) with an expandable credential editor using explicit
+  Save/Cancel instead of focus-loss auto-save.
+- **Redesigned Appearance page**: main decisions (color source, panel shape,
+  density, show percent/icon) first, with a **live preview using the real
+  panel component**; low-level tweaks moved to a collapsible "Advanced".
+- **Persistent provider selection** (`selected_provider`) with safe fallback.
+- **Spanish translation catalog** (`po/es/aiusage.po`, 104 strings) and
+  `Messages.sh` for KDE i18n extraction.
+- **Pure UI-model helpers** (`UsageUiModel.js`) with 15 unit tests for the
+  aggregate logic (tightest, freshness, selection, severity, …).
+- **Visual tokens** (`UiTokens.qml`) centralising Kirigami-derived spacing,
+  radii, breakpoints, animation timing and semantic colour roles — no
+  hardcoded hex for text or background.
+
+### Changed
+- `expanded_style` default is now `overview` for fresh installs; existing
+  installs keep their saved layout. Legacy cards/dense/list/circles/ascii
+  remain selectable under Appearance → Advanced.
+- Density (`ui_density`) is now a first-class choice; `expanded_dense` maps to
+  it and is kept for compatibility.
+- Removed non-translatable string concatenations (`"% left"`) in favour of
+  full `i18n("%1% left", …)` phrases.
+
+### Migration
+- `appearance_preset_version` gates conservative migration: existing installs
+  keep their saved values; only truly fresh installs get the curated preset.
 - **"Updated Xm ago" hint** in the popup card, sourced from the snapshot
   timestamp, so the user can tell whether the number is fresh or carried
   over.
