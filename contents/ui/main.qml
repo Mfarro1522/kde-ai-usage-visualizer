@@ -400,73 +400,21 @@ PlasmoidItem {
                 }
             }
 
-            PlasmaComponents.Label {
-                visible: ProviderRegistry.enabledProviders.length === 0
-                text: i18n("No providers enabled. Open Settings to turn some on.")
-                wrapMode: Text.WordWrap
-                opacity: 0.7
+            // ── Footer (Fase 5): native action bar + recovery state ───────
+            // GlassButton is gone: native PlasmaComponents.Button provides
+            // hover/pressed/focus/disabled from the active style, and its
+            // translucency comes from the theme rather than hand-rolled alphas.
+            PopupFooter {
                 Layout.fillWidth: true
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.topMargin: 2
-                spacing: 8
                 visible: cfg.expanded_show_footer !== false
-
-                // Translucent button matching the card language: subtle
-                // text-color wash at rest, highlight tint on hover/press.
-                // This avoids the flat grey pill look of PlasmaComponents.Button
-                // sitting on a glassy surface.
-                component GlassButton: Button {
-                    id: gb
-                    property color iconCol: Kirigami.Theme.textColor
-                    padding: 8
-                    contentItem: RowLayout {
-                        spacing: 4
-                        Kirigami.Icon {
-                            visible: !!gb.icon.name && gb.icon.name.length > 0
-                            Layout.preferredWidth: 16
-                            Layout.preferredHeight: 16
-                            color: gb.pressed ? Kirigami.Theme.highlightedTextColor
-                                  : (gb.hovered ? Kirigami.Theme.highlightColor : gb.iconCol)
-                            source: gb.icon.name
-                        }
-                        Label {
-                            text: gb.text
-                            color: gb.pressed ? Kirigami.Theme.highlightedTextColor
-                                  : (gb.hovered ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor)
-                            font.weight: Font.Medium
-                        }
-                    }
-                    background: Rectangle {
-                        radius: 6
-                        color: gb.pressed
-                               ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.35)
-                               : (gb.hovered
-                                  ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.18)
-                                  : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08))
-                        border.width: 1
-                        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, gb.hovered ? 0.25 : 0.12)
-                    }
-                }
-
-                GlassButton {
-                    text: i18n("Refresh")
-                    icon.name: "view-refresh"
-                    onClicked: ProviderRegistry.refreshAll()
-                }
-
-                Item { Layout.fillWidth: true }
-
-                GlassButton {
-                    text: i18n("Settings…")
-                    icon.name: "configure"
-                    onClicked: {
-                        const action = Plasmoid.internalAction("configure")
-                        if (action)
-                            action.trigger()
-                    }
+                         || ProviderRegistry.enabledProviders.length === 0
+                refreshing: ProviderRegistry.refreshBusy
+                noProviders: ProviderRegistry.enabledProviders.length === 0
+                onRefreshRequested: ProviderRegistry.refreshAll()
+                onConfigureRequested: {
+                    const action = Plasmoid.internalAction("configure")
+                    if (action)
+                        action.trigger()
                 }
             }
         }
