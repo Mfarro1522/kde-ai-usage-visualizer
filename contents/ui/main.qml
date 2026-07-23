@@ -282,9 +282,8 @@ PlasmoidItem {
             }
 
             // ── Footer (Fase 5): native action bar + recovery state ───────
-            // GlassButton is gone: native PlasmaComponents.Button provides
-            // hover/pressed/focus/disabled from the active style, and its
-            // translucency comes from the theme rather than hand-rolled alphas.
+            // PopupFooter keeps native button interaction/accessibility while
+            // using theme-derived translucent surfaces for this glass popup.
             PopupFooter {
                 Layout.fillWidth: true
                 visible: cfg.expanded_show_footer !== false
