@@ -8,6 +8,9 @@
         <entry name="minimax_api_key" type="String"><default></default></entry>
         <entry name="refresh_interval" type="Int"><default>60</default></entry>
 
+        <!-- Persisted panel selection (PLAN §7.1). Non-sensitive: just a name. -->
+        <entry name="selected_provider" type="String"><default></default></entry>
+
         <!-- Panel (compact) -->
         <entry name="compact_style" type="String"><default>bar</default></entry>
         <entry name="compact_show_icon" type="Bool"><default>true</default></entry>
@@ -36,6 +39,16 @@
         <entry name="color_mode" type="String"><default>brand</default></entry>
         <entry name="palette_family" type="String"><default>pastel</default></entry>
         <entry name="palette_variant" type="Int"><default>0</default></entry>
+
+        <!--
+            DEVELOPMENT ONLY — Phase 0 fixture toggle (PLAN_REDISENO_UI_KDE.md
+            §9 Fase 0). When true, the panel/popup render against the canned
+            states in contents/ui/Fixtures.js instead of the live registry, so
+            every quota state can be designed and screenshotted without network
+            access. It defaults to false and is never exposed in the shipped
+            settings UI, so production installs never show fake numbers.
+        -->
+        <entry name="debug_fixtures" type="Bool"><default>false</default></entry>
     </group>
 </kcfg>
 

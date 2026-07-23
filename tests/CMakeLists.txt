@@ -30,3 +30,20 @@ target_include_directories(test_parsers PRIVATE ${CMAKE_SOURCE_DIR}/src)
 # parsers themselves.
 include(CTest)
 add_test(NAME parser_tests COMMAND test_parsers)
+
+# ── UI model tests (Phase 0) ──────────────────────────────────────────────
+# Loads contents/ui/UsageUiModel.js into a QJSEngine and exercises the pure
+# helpers (tightest, freshness, selection, severity, ...). These do NOT depend
+# on the plugin's QML types, so we compile standalone against Qt6::Core + Test.
+# The test executable reads the .js relative to CMAKE_SOURCE_DIR, which is the
+# repo root, so contents/ui/UsageUiModel.js resolves correctly.
+add_executable(test_uimodel test_uimodel.cpp)
+target_link_libraries(test_uimodel PRIVATE
+    Qt6::Core
+    Qt6::Qml
+    Qt6::Test
+)
+target_include_directories(test_uimodel PRIVATE ${CMAKE_SOURCE_DIR}/src)
+add_test(NAME uimodel_tests COMMAND test_uimodel)
+set_tests_properties(uimodel_tests PROPERTIES
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
