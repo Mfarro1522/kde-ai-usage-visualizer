@@ -34,6 +34,10 @@ Item {
     property string cfg_palette_family
     property int cfg_palette_variant
 
+    // Phase 7 keys (PLAN §10)
+    property string cfg_ui_density
+    property int cfg_appearance_preset_version
+
     // ── Inline palettes (no JS import — Plasma config engine is picky) ──
     readonly property var palettes: ({
         "pastel": [
@@ -154,8 +158,12 @@ Item {
         cfg_color_mode = "brand"
         cfg_palette_family = "pastel"
         cfg_palette_variant = 0
+        cfg_ui_density = "comfortable"
+        cfg_appearance_preset_version = 2
 
         compactStyleBox.currentIndex = page.indexOfValue(page.styleModel, "bar")
+        panelShapeBox.currentIndex = page.indexOfValue(page.panelShapeModel, "bar")
+        densityBox.currentIndex = page.indexOfValue(page.densityModel, "comfortable")
         expandedStyleBox.currentIndex = page.indexOfValue(page.expandedLayoutModel, "overview")
         meterBox.currentIndex = page.indexOfValue(page.styleModel, "bar")
         colorModeBox.currentIndex = 0
@@ -201,6 +209,41 @@ Item {
 
     readonly property bool paletteMode: (cfg_color_mode || "brand") === "palette"
 
+    // PLAN §7.4: simplify the panel "shape" to the main choices (Ring/Bar/
+    // Icon). ASCII and the other variants move to Advanced.
+    readonly property var panelShapeModel: [
+        { text: i18n("Bar"),  value: "bar" },
+        { text: i18n("Ring"), value: "circle" },
+        { text: i18n("Icon (percent in tooltip)"), value: "minimal" }
+    ]
+    readonly property var densityModel: [
+        { text: i18n("Comfortable"), value: "comfortable" },
+        { text: i18n("Compact"), value: "compact" }
+    ]
+    readonly property bool _isCompact: (cfg_ui_density || "comfortable") === "compact"
+
+    // Conservative migration (PLAN §10). We never decide "new user" by a single
+    // option value. appearance_preset_version distinguishes:
+    //   • absent (first run on this build) but other keys already set → existing
+    //     install: keep saved values, just stamp the version;
+    //   • absent and nothing set → truly fresh: apply the modern preset;
+    //   • < current → migrate only safe equivalences.
+    Component.onCompleted: {
+        const hasExisting = (cfg_compact_style !== "" && cfg_compact_style !== undefined)
+                         || (cfg_expanded_style !== "" && cfg_expanded_style !== undefined)
+                         || (cfg_color_mode !== "" && cfg_color_mode !== undefined)
+        if (!cfg_appearance_preset_version || cfg_appearance_preset_version < 1) {
+            if (hasExisting) {
+                // Carry over: map the legacy dense toggle into ui_density so the
+                // new density control reflects reality, but don't clobber style.
+                cfg_ui_density = cfg_expanded_dense ? "compact" : "comfortable"
+            } else {
+                page.resetToDefaults()
+            }
+            cfg_appearance_preset_version = 2
+        }
+    }
+
     // Wrap the whole config column in a ScrollView. The Plasma config dialog
     // gives us a fixed-height viewport, so without a scrollable container any
     // options below the fold (sliders for card radius, ASCII width, etc.) are
@@ -235,11 +278,10 @@ Item {
             }
         }
 
-        // ── Colors first (what user asked about) ─────────────────────
-        Kirigami.Heading {
-            text: i18n("Colors")
-            level: 3
-        }
+        // ── Main decisions first (PLAN §7.4) ─────────────────────────────
+        // The handful of choices that matter most, with a live preview of the
+        // REAL panel component. Low-level tweaks live in Advanced below.
+        Kirigami.Heading { text: i18n("Look"); level: 3 }
 
         Label { text: i18n("Color source"); opacity: 0.75 }
         ComboBox {
@@ -258,6 +300,112 @@ Item {
                 cfg_use_brand_colors = (currentValue === "brand")
             }
         }
+
+        Label { text: i18n("Panel shape"); opacity: 0.7 }
+        ComboBox {
+            id: panelShapeBox
+            Layout.fillWidth: true
+            model: page.panelShapeModel
+            textRole: "text"
+            valueRole: "value"
+            Component.onCompleted: {
+                // Map the persisted compact_style to one of the simplified
+                // shapes; anything else falls back to Bar.
+                const s = (cfg_compact_style || "bar").toLowerCase()
+                const v = (s === "circle" || s === "ring") ? "circle"
+                          : (s === "minimal" || s === "text") ? "minimal" : "bar"
+                currentIndex = page.indexOfValue(model, v)
+            }
+            onActivated: {
+                cfg_compact_style = currentValue
+                page.applyCompactStyleDefaults(currentValue)
+            }
+        }
+
+        Label { text: i18n("Density"); opacity: 0.7 }
+        ComboBox {
+            id: densityBox
+            Layout.fillWidth: true
+            model: page.densityModel
+            textRole: "text"
+            valueRole: "value"
+            Component.onCompleted: {
+                const v = cfg_ui_density
+                    || (cfg_expanded_dense ? "compact" : "comfortable")
+                currentIndex = page.indexOfValue(model, v)
+                cfg_ui_density = currentValue
+            }
+            onActivated: {
+                cfg_ui_density = currentValue
+                cfg_expanded_dense = (currentValue === "compact")
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            CheckBox {
+                text: i18n("Show percent")
+                checked: cfg_compact_show_percent
+                onToggled: cfg_compact_show_percent = checked
+            }
+            CheckBox {
+                text: i18n("Show icon")
+                checked: cfg_compact_show_icon
+                onToggled: cfg_compact_show_icon = checked
+            }
+        }
+
+        // Live preview using the real PanelQuotaIndicator.
+        AppearancePreview {
+            Layout.fillWidth: true
+            compactStyle: cfg_compact_style || "bar"
+            accent: {
+                if ((cfg_color_mode || "brand") === "theme")
+                    return Kirigami.Theme.highlightColor
+                if ((cfg_color_mode || "brand") === "palette")
+                    return (page.previewCols()[0] || Kirigami.Theme.highlightColor)
+                return Qt.rgba(0.478, 0.412, 0.858, 1) // brand default
+            }
+            showIcon: cfg_compact_show_icon
+            showPercent: cfg_compact_show_percent
+            showName: cfg_compact_show_name
+            barHeight: cfg_compact_bar_height
+            circleSize: cfg_compact_circle_size
+            asciiCells: cfg_ascii_width
+        }
+
+        Kirigami.Separator { Layout.fillWidth: true }
+
+        // ── Advanced (PLAN §7.4): low-level tweaks, collapsed by default ──
+        // Palette editor, exact widths/thicknesses, ASCII, borders. These stay
+        // available for power users but no longer dominate the page.
+        Button {
+            text: advancedCol.expanded ? i18n("Hide advanced") : i18n("Show advanced")
+            icon.name: advancedCol.expanded ? "go-up" : "go-down"
+            flat: true
+            onClicked: advancedCol.expanded = !advancedCol.expanded
+        }
+
+        ColumnLayout {
+            id: advancedCol
+            property bool expanded: false
+            Layout.fillWidth: true
+            visible: expanded
+            spacing: 8
+
+            // ── Palette editor (color source = palette) ─────────────────
+            Kirigami.Heading {
+                text: i18n("Color palette")
+                level: 3
+                visible: page.paletteMode
+            }
+            Label {
+                visible: !page.paletteMode
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                opacity: 0.7
+                text: i18n("Select “Color palette” under Color source to edit palettes.")
+            }
 
         // Always-visible palette block (dimmed when not selected)
         Frame {
@@ -503,6 +651,7 @@ Item {
             icon.name: "edit-clear-all"
             onClicked: page.resetToDefaults()
         }
-        }
+        } // advancedCol
+        } // col
     }
 }

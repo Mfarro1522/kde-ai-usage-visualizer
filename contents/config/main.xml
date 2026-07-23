@@ -43,6 +43,16 @@
         <entry name="palette_variant" type="Int"><default>0</default></entry>
 
         <!--
+            Phase 7 appearance keys (PLAN §10). ui_density replaces the old
+            expanded_dense toggle as a first-class choice (comfortable/compact);
+            expanded_dense is kept for backward compat. appearance_preset_version
+            drives conservative migration: existing installs keep their saved
+            values, only truly fresh installs get the new curated preset.
+        -->
+        <entry name="ui_density" type="String"><default>comfortable</default></entry>
+        <entry name="appearance_preset_version" type="Int"><default>2</default></entry>
+
+        <!--
             DEVELOPMENT ONLY — Phase 0 fixture toggle (PLAN_REDISENO_UI_KDE.md
             §9 Fase 0). When true, the panel/popup render against the canned
             states in contents/ui/Fixtures.js instead of the live registry, so
