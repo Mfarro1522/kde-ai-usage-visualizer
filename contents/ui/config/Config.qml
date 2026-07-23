@@ -1,3 +1,17 @@
+// Config — the Providers settings page (PLAN_REDISENO_UI_KDE.md §7.3 / Fase 6).
+//
+// Redesigned from a long checkbox/textfield form into scannable provider rows
+// with explicit credential editing. Lives inside the native Plasma config
+// dialog: we do NOT recreate the sidebar or the Apply/Cancel footer.
+//
+// Apply/Cancel semantics (spike outcome):
+//   • enabling/disabling a provider is an immediate action (the switch) and is
+//     reversible in-place — documented in the inline note;
+//   • credentials are committed explicitly via Save/Cancel in the editor, never
+//     on focus loss, so a half-entered secret is never written;
+//   • secrets stay in SecureSettings (0600); nothing moves to the ordinary
+//     plasmoid config just to gain Apply semantics.
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -25,137 +39,110 @@ Item {
             width: scroll.availableWidth
             spacing: 12
 
-        Kirigami.InlineMessage {
-            Layout.fillWidth: true
-            visible: true
-            type: Kirigami.MessageType.Information
-            text: i18n("Enable providers you use. API-key providers need a key; CLI providers need the local CLI installed and signed in. Disabled providers stay out of the panel popup.")
-        }
-
-        Kirigami.InlineMessage {
-            Layout.fillWidth: true
-            visible: true
-            type: Kirigami.MessageType.Warning
-            text: i18n("Credentials are stored in a config file with restrictive permissions (0600). For maximum security, use a dedicated user account and avoid sharing your home directory.")
-        }
-
-        // ── Per-provider enable + credentials ──────────────────────────
-        Repeater {
-            model: ProviderRegistry.providers
-            delegate: ColumnLayout {
-                required property var modelData
+            // ── Page header ───────────────────────────────────────────────
+            ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: 2
+                Label {
+                    text: i18n("Providers")
+                    font.weight: Font.DemiBold
+                    font.pixelSize: Kirigami.Theme.defaultFont.pixelSize + 2
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+                    color: Kirigami.Theme.disabledTextColor
+                    text: i18n("Enable the providers you use. API-key providers need a key; CLI providers need the local CLI installed and signed in. Disabled providers are hidden from the panel.")
+                }
+            }
 
+            // ── Compact, expandable security notice ───────────────────────
+            // Collapsed by default so it stops competing with the intro text;
+            // expands for the full guidance.
+            ColumnLayout {
+                id: securityNotice
+                Layout.fillWidth: true
+                spacing: 0
+                property bool expanded: false
                 RowLayout {
                     Layout.fillWidth: true
-                    CheckBox {
-                        id: enBox
-                        text: modelData.name
-                        checked: modelData.enabled
-                        onToggled: ProviderRegistry.setProviderEnabled(modelData.name, checked)
+                    spacing: 6
+                    Kirigami.Icon {
+                        Layout.preferredWidth: 16; Layout.preferredHeight: 16
+                        source: "security-high"
                     }
                     Label {
-                        text: modelData.available
-                              ? (modelData.authHint || i18n("Ready"))
-                              : (modelData.statusMessage || i18n("Not configured"))
-                        opacity: 0.65
-                        font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-                        elide: Text.ElideRight
                         Layout.fillWidth: true
+                        font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+                        text: i18n("Credentials are stored with restrictive permissions (0600).")
+                        color: Kirigami.Theme.disabledTextColor
+                        wrapMode: Text.WordWrap
                     }
-                    Rectangle {
-                        visible: !modelData.available
-                        radius: 3
-                        color: Qt.rgba(0.5, 0.5, 0.6, 0.35)
-                        implicitHeight: soonLabel.implicitHeight + 2
-                        implicitWidth: soonLabel.implicitWidth + 8
-                        Label {
-                            id: soonLabel
-                            anchors.centerIn: parent
-                            text: i18n("setup needed")
-                            font.pixelSize: Kirigami.Theme.smallFont.pixelSize - 1
-                        }
+                    Button {
+                        flat: true
+                        text: securityNotice.expanded ? i18n("Less") : i18n("More")
+                        onClicked: securityNotice.expanded = !securityNotice.expanded
                     }
                 }
-
-                // API keys for Z.ai / MiniMax
-                TextField {
-                    visible: modelData.name === "Z.ai" || modelData.name === "MiniMax"
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 24
-                    echoMode: TextInput.Password
-                    placeholderText: modelData.name === "Z.ai"
-                                     ? i18n("Z.ai coding-plan token")
-                                     : i18n("MiniMax key (sk-cp-…)")
-                    Component.onCompleted: text = ProviderRegistry.apiKey(modelData.name)
-                    onEditingFinished: ProviderRegistry.setApiKey(modelData.name, text)
-                }
-
-                // OpenCode extras
-                TextField {
-                    visible: modelData.name === "OpenCode"
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 24
-                    echoMode: TextInput.Password
-                    placeholderText: i18n("Cookie header from opencode.ai (optional)")
-                    Component.onCompleted: text = ProviderRegistry.setting("opencode_cookie")
-                    onEditingFinished: ProviderRegistry.setSetting("opencode_cookie", text)
-                }
-                TextField {
-                    visible: modelData.name === "OpenCode"
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 24
-                    placeholderText: i18n("Workspace id wrk_… (optional)")
-                    Component.onCompleted: text = ProviderRegistry.setting("opencode_workspace_id")
-                    onEditingFinished: ProviderRegistry.setSetting("opencode_workspace_id", text)
-                }
-
                 Label {
-                    visible: modelData.name === "Codex" || modelData.name === "Claude" || modelData.name === "Antigravity"
                     Layout.fillWidth: true
-                    Layout.leftMargin: 24
+                    visible: securityNotice.expanded
                     wrapMode: Text.WordWrap
-                    opacity: 0.6
                     font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-                    text: modelData.name === "Codex"
-                          ? i18n("Uses `codex` CLI + ~/.codex/auth.json — no key needed.")
-                          : (modelData.name === "Claude"
-                             ? i18n("Uses `claude` CLI session — no key needed.")
-                             : i18n("Reads local Antigravity language server when the app/`agy` is running."))
+                    color: Kirigami.Theme.disabledTextColor
+                    text: i18n("For maximum security, use a dedicated user account and avoid sharing your home directory. Enabling a provider applies immediately; credentials are saved only when you press Save in their editor.")
                 }
-
-                Kirigami.Separator { Layout.fillWidth: true; Layout.topMargin: 4 }
             }
-        }
 
-        ComboBox {
-            id: intervalCombo
-            Layout.fillWidth: true
-            textRole: "text"
-            valueRole: "value"
-            model: [
-                { text: i18n("Refresh every 1 minute"),  value: 60 },
-                { text: i18n("Refresh every 3 minutes"), value: 180 },
-                { text: i18n("Refresh every 5 minutes"), value: 300 },
-                { text: i18n("Refresh every 15 minutes"), value: 900 }
-            ]
-            Component.onCompleted: {
-                const cur = plasmoid.configuration.refresh_interval || 60
-                const idx = model.findIndex(function (m) { return m.value === cur })
-                currentIndex = Math.max(0, idx)
+            // ── Provider rows ─────────────────────────────────────────────
+            Repeater {
+                model: ProviderRegistry.providers
+                delegate: ProviderSettingsRow {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    provider: modelData
+                    registry: ProviderRegistry
+                }
             }
-        }
 
-        Button {
-            text: i18n("Recheck & refresh")
-            icon.name: "view-refresh"
-            Layout.fillWidth: true
-            onClicked: {
-                ProviderRegistry.recheckAll()
-                ProviderRegistry.refreshAll()
+            // ── Refresh interval ──────────────────────────────────────────
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Label {
+                    text: i18n("Update interval")
+                    Layout.alignment: Qt.AlignVCenter
+                }
+                ComboBox {
+                    id: intervalCombo
+                    Layout.fillWidth: true
+                    textRole: "text"
+                    valueRole: "value"
+                    model: [
+                        { text: i18n("Every 1 minute"),  value: 60 },
+                        { text: i18n("Every 3 minutes"), value: 180 },
+                        { text: i18n("Every 5 minutes"), value: 300 },
+                        { text: i18n("Every 15 minutes"), value: 900 }
+                    ]
+                    Component.onCompleted: {
+                        const cur = plasmoid.configuration.refresh_interval || 60
+                        const idx = model.findIndex(function (m) { return m.value === cur })
+                        currentIndex = Math.max(0, idx)
+                    }
+                }
             }
-        }
+
+            // ── Secondary action: re-detect / refresh ─────────────────────
+            Button {
+                text: i18n("Re-detect & refresh")
+                icon.name: "view-refresh"
+                Layout.fillWidth: true
+                onClicked: {
+                    ProviderRegistry.recheckAll()
+                    ProviderRegistry.refreshAll()
+                }
+            }
         }
     }
 }
