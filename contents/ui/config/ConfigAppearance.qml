@@ -13,6 +13,7 @@ Item {
     property bool cfg_compact_show_percent
     property bool cfg_compact_show_name
     property int cfg_compact_width
+    property bool cfg_compact_auto_width
     property int cfg_compact_bar_height
     property int cfg_compact_icon_size
     property int cfg_compact_circle_size
@@ -122,6 +123,7 @@ Item {
         cfg_compact_show_percent = true
         cfg_compact_show_name = false
         cfg_compact_width = 120
+        cfg_compact_auto_width = true
         cfg_compact_bar_height = 6
         cfg_compact_icon_size = 22
         cfg_compact_circle_size = 18
@@ -507,9 +509,21 @@ Item {
             onToggled: cfg_compact_show_name = checked
         }
 
-        Label { text: i18n("Widget width: %1 px", cfg_compact_width); opacity: 0.7 }
+        CheckBox {
+            text: i18n("Adjust widget width automatically")
+            checked: cfg_compact_auto_width
+            onToggled: cfg_compact_auto_width = checked
+        }
+
+        Label {
+            text: cfg_compact_auto_width
+                  ? i18n("Widget width: automatic")
+                  : i18n("Widget width: %1 px", cfg_compact_width)
+            opacity: 0.7
+        }
         Slider {
             Layout.fillWidth: true
+            enabled: !cfg_compact_auto_width
             from: 48; to: 280; stepSize: 4
             value: cfg_compact_width
             onMoved: cfg_compact_width = Math.round(value)
