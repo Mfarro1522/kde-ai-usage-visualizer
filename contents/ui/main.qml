@@ -89,7 +89,8 @@ PlasmoidItem {
                  || style === "dots" || style === "braille")
             width += Math.max(48, ((cfg.ascii_width || 8) + 2) * 8)
         else
-            width += Math.max(28, (cfg.compact_width || 120) - 48)
+            // Auto mode keeps only a short usable bar; manual mode is handled above.
+            width += 28
 
         if (cfg.compact_show_percent !== false && style !== "text" && style !== "minimal")
             width += gap + 30
