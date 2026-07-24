@@ -12,6 +12,7 @@ public:
 
     void refresh() override;
     void recheckAvailability() override;
+    void forceAbort() override;
     QString authHint() const override {
         return QStringLiteral("Cookie or workspace ID in Settings");
     }
@@ -23,5 +24,6 @@ private:
     QString workspaceId() const;
 
     QNetworkAccessManager m_nam;
+    QNetworkReply *m_activeReply = nullptr;
     bool m_fetching = false;
 };

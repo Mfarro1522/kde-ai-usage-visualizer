@@ -16,6 +16,7 @@ public:
     ~HttpProvider() override = default;
 
     void refresh() override;
+    void forceAbort() override;
 
 protected:
     virtual QString apiKey() const = 0;

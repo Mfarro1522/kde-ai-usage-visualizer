@@ -334,6 +334,14 @@ void CodexProvider::recoverStalledProcess(const QString &reason) {
     }
 }
 
+void CodexProvider::forceAbort() {
+    Provider::forceAbort();
+    // recoverStalledProcess() already tears down the app-server process, clears
+    // the phase machine and drops the provider to Error. Reuse it unconditionally
+    // so a manual recover / watchdog abort matches the in-class recovery path.
+    recoverStalledProcess(QStringLiteral("Codex CLI aborted (stuck after suspend)"));
+}
+
 void CodexProvider::stopProcess() {
     if (!m_proc || m_proc->state() == QProcess::NotRunning)
         return;

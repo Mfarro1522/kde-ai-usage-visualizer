@@ -22,6 +22,7 @@ ColumnLayout {
     property bool noProviders: false
 
     signal refreshRequested()
+    signal recoverRequested()
     signal configureRequested()
 
     spacing: uiTokens.spacingSm
@@ -40,31 +41,30 @@ ColumnLayout {
         spacing: uiTokens.spacingSm
 
         PlasmaComponents.Button {
-            id: refreshButton
-            text: i18n("Refresh")
-            icon.name: "view-refresh"
-            enabled: !root.refreshing
+            id: recoverButton
+            text: i18n("Recover")
+            icon.name: "system-reboot"
+            // Always enabled: this is the escape hatch for a stuck cycle, so it
+            // must remain clickable precisely when refreshBusy is pegged true.
+            enabled: true
             background: Rectangle {
                 radius: uiTokens.radiusSm
-                color: !refreshButton.enabled
-                       ? Qt.rgba(uiTokens.textColor.r, uiTokens.textColor.g, uiTokens.textColor.b, 0.04)
-                       : (refreshButton.pressed
-                          ? Qt.rgba(uiTokens.highlightColor.r, uiTokens.highlightColor.g, uiTokens.highlightColor.b, 0.30)
-                          : (refreshButton.hovered
-                             ? Qt.rgba(uiTokens.highlightColor.r, uiTokens.highlightColor.g, uiTokens.highlightColor.b, 0.16)
-                             : uiTokens.surfaceWash))
-                border.width: refreshButton.activeFocus || refreshButton.hovered ? 1 : 0
-                border.color: refreshButton.activeFocus
+                color: recoverButton.pressed
+                       ? Qt.rgba(uiTokens.highlightColor.r, uiTokens.highlightColor.g, uiTokens.highlightColor.b, 0.30)
+                       : (recoverButton.hovered
+                          ? Qt.rgba(uiTokens.highlightColor.r, uiTokens.highlightColor.g, uiTokens.highlightColor.b, 0.16)
+                          : uiTokens.surfaceWash)
+                border.width: recoverButton.activeFocus || recoverButton.hovered ? 1 : 0
+                border.color: recoverButton.activeFocus
                              ? uiTokens.highlightColor
                              : Qt.rgba(uiTokens.textColor.r, uiTokens.textColor.g, uiTokens.textColor.b, 0.16)
             }
-            // The header already shows a busy state; here we just prevent
-            // duplicate triggers and keep the last good value intact.
-            onClicked: root.refreshRequested()
-            QQC2.ToolTip.text: root.refreshing ? i18n("Updating…") : i18n("Refresh all providers")
+            // Abort any provider stuck in Loading and start a fresh cycle.
+            onClicked: root.recoverRequested()
+            QQC2.ToolTip.text: i18n("Force-recover stuck providers and refresh")
             QQC2.ToolTip.visible: hovered
             QQC2.ToolTip.delay: 400
-            Accessible.name: i18n("Refresh quotas")
+            Accessible.name: i18n("Recover quotas")
         }
 
         Item { Layout.fillWidth: true }

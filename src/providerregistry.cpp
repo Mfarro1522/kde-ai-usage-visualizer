@@ -145,12 +145,47 @@ void ProviderRegistry::onResumeWatchdog() {
     // QElapsedTimer / monotonic timer values can pause while the machine is
     // suspended. A wall-clock gap tells us that the next refresh must not be
     // coalesced with the pre-suspend cycle.
-    if (gap < 0 || gap > 90000) {
+    const bool resumedFromSleep = (gap < 0 || gap > 90000);
+
+    // Independently of suspend, a provider can be stuck in Loading because its
+    // QNetworkReply / QProcess / PTY never emits the completion signal (hung
+    // socket, dead CLI, etc.). Those providers' own refresh() guards then
+    // reject every subsequent refreshAll(), so refreshBusy never drops to
+    // false and the popup spins forever. Force-abort anything that has been
+    // Loading longer than its request could legitimately take.
+    constexpr qint64 kStaleLoadingMs = 60000;
+    const int aborted = abortStaleLoadingProviders(now, kStaleLoadingMs);
+
+    if (resumedFromSleep) {
         qCWarning(aiUsage) << "ProviderRegistry: detected resume after" << gap
                            << "ms; forcing quota refresh";
         m_lastRefreshAtMs = 0;
         refreshAll();
+    } else if (aborted > 0) {
+        // A provider was hung while the machine was awake: start a fresh cycle
+        // without waiting for the user to notice the spinner.
+        qCWarning(aiUsage) << "ProviderRegistry: force-aborted" << aborted
+                           << "stale provider(s); refreshing";
+        m_lastRefreshAtMs = 0;
+        refreshAll();
     }
+}
+
+int ProviderRegistry::abortStaleLoadingProviders(qint64 nowMs, qint64 staleThresholdMs) {
+    int aborted = 0;
+    for (auto *p : m_providers) {
+        if (!p->isEnabled() || p->state() != ProviderState::Loading)
+            continue;
+        const qint64 startedAt = p->refreshStartedAtMs();
+        if (startedAt <= 0 || nowMs - startedAt < staleThresholdMs)
+            continue;
+        qCWarning(aiUsage) << "ProviderRegistry: provider" << p->name()
+                           << "stuck in Loading for" << (nowMs - startedAt)
+                           << "ms; aborting";
+        p->forceAbort();
+        ++aborted;
+    }
+    return aborted;
 }
 
 void ProviderRegistry::autoEnableAvailable() {
@@ -218,6 +253,26 @@ void ProviderRegistry::recheckAll() {
         p->recheckAvailability();
     }
     emit providersChanged();
+}
+
+void ProviderRegistry::recoverQuotas() {
+    // Manually triggered recovery (the popup "Recover" button): abort every
+    // provider currently in Loading — not only those past the staleness
+    // threshold — so an obviously-stuck cycle is torn down right away.
+    int aborted = 0;
+    for (auto *p : m_providers) {
+        if (p->isEnabled() && p->state() == ProviderState::Loading) {
+            p->forceAbort();
+            ++aborted;
+        }
+    }
+    if (aborted > 0)
+        qCWarning(aiUsage) << "ProviderRegistry: manual recover aborted"
+                           << aborted << "provider(s)";
+    // Bypass the refresh-coalesce window: the user explicitly asked for a
+    // fresh cycle, regardless of how recently the last one started.
+    m_lastRefreshAtMs = 0;
+    refreshAll();
 }
 
 void ProviderRegistry::syncEnabledFromSettings() {

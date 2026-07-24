@@ -18,6 +18,7 @@ public:
 
     void refresh() override;
     void recheckAvailability() override;
+    void forceAbort() override;
     QString authHint() const override { return QStringLiteral("Local `agy` / Antigravity language server"); }
 
 private:
@@ -43,5 +44,6 @@ private:
     QList<int> parseLsofOutput(const QString &output);
 
     QNetworkAccessManager m_nam;
+    QNetworkReply *m_activeReply = nullptr;
     bool m_fetching = false;
 };

@@ -215,8 +215,11 @@ void AntigravityProvider::fetchQuota(int port, const QString &token,
     QByteArray body = QJsonDocument(QJsonObject{{QStringLiteral("metadata"), meta}}).toJson();
 
     QNetworkReply *reply = m_nam.post(req, body);
+    m_activeReply = reply;
     connect(reply, &QNetworkReply::finished, this, [this, reply, port, token, ports, index, meta]() {
         reply->deleteLater();
+        if (m_activeReply == reply)
+            m_activeReply = nullptr;
         if (reply->error() != QNetworkReply::NoError) {
             // try GetUserStatus on same port, then next port
             fetchUserStatusFallback(port, token, ports, index, meta);
@@ -251,8 +254,11 @@ void AntigravityProvider::fetchUserStatusFallback(int port, const QString &token
     req.setSslConfiguration(ssl);
 
     QNetworkReply *r2 = m_nam.post(req, QJsonDocument(QJsonObject{{QStringLiteral("metadata"), meta}}).toJson());
+    m_activeReply = r2;
     connect(r2, &QNetworkReply::finished, this, [this, r2, ports, index, token]() {
         r2->deleteLater();
+        if (m_activeReply == r2)
+            m_activeReply = nullptr;
         if (r2->error() == QNetworkReply::NoError
             && applyUserStatus(QJsonDocument::fromJson(r2->readAll()).object())) {
             m_fetching = false;
@@ -358,4 +364,16 @@ void AntigravityProvider::fail(const QString &msg) {
     if (state() != ProviderState::Unavailable)
         setState(ProviderState::Error);
     m_fetching = false;
+}
+
+void AntigravityProvider::forceAbort() {
+    Provider::forceAbort();
+    if (m_activeReply) {
+        m_activeReply->abort();
+        m_activeReply->deleteLater();
+        m_activeReply = nullptr;
+    }
+    m_fetching = false;
+    setStatusMessage(QStringLiteral("Antigravity probe aborted (stuck after suspend)"));
+    setState(ProviderState::Error);
 }

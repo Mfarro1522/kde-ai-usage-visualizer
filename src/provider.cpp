@@ -27,6 +27,10 @@ Provider::Provider(const QString &name, QObject *parent)
     // successful network round-trip lands. Loaded as Active so the UI
     // does not flicker into the Unavailable state for one tick.
     loadCachedSnapshot();
+
+    // Seed the wall-clock so the resume watchdog does not treat the very
+    // first cycle as stale (it starts in Loading at m_state initialisation).
+    m_refreshStartedAtMs = QDateTime::currentMSecsSinceEpoch();
 }
 
 QString Provider::displayName() const {
@@ -139,8 +143,20 @@ void Provider::setSnapshot(const UsageSnapshot &snap) {
 void Provider::setState(ProviderState s) {
     if (m_state == s) return;
     m_state = s;
+    // Stamp the wall-clock on every (re)entry into Loading so the registry's
+    // resume watchdog can measure how long this cycle has been running, even
+    // across suspend. Cleared by forceAbort() on the way out of a stall.
+    if (s == ProviderState::Loading)
+        m_refreshStartedAtMs = QDateTime::currentMSecsSinceEpoch();
     emit stateChanged();
     emit changed();
+}
+
+void Provider::forceAbort() {
+    // Base behaviour: clear the Loading-start stamp so a subsequent setState
+    // (Error, set by subclasses) does not race with the watchdog. Subclasses
+    // MUST override and call this first, then release their own resources.
+    m_refreshStartedAtMs = 0;
 }
 
 void Provider::setAvailable(bool ok) {

@@ -194,3 +194,8 @@ void ClaudeProvider::fail(const QString &msg) {
     cleanup();
     m_fetching = false;
 }
+
+void ClaudeProvider::forceAbort() {
+    Provider::forceAbort();
+    fail(QStringLiteral("Claude CLI probe aborted (stuck after suspend)"));
+}

@@ -95,6 +95,19 @@ public:
     /// Re-check CLI/credentials without a full fetch.
     Q_INVOKABLE virtual void recheckAvailability() {}
 
+    /// Wall-clock (ms since epoch) at which the provider last entered the
+    /// Loading state. The registry's resume watchdog reads this to detect
+    /// providers stuck in Loading after a suspend or a hung network reply
+    /// (which would otherwise keep refreshBusy true forever).
+    qint64 refreshStartedAtMs() const { return m_refreshStartedAtMs; }
+
+    /// Abort any in-flight fetch and leave the provider in a state from which
+    /// refresh() can run again (Error). Releases the hung reply / process /
+    /// PTY and clears the per-subclass fetching guard. The base implementation
+    /// only clears the Loading-start timestamp; subclasses override to perform
+    /// their own cleanup and should call Provider::forceAbort() first.
+    virtual void forceAbort();
+
 signals:
     void dataChanged();
     void stateChanged();
@@ -121,4 +134,6 @@ private:
     bool m_enabled = true;
     bool m_available = false;
     QString m_statusMessage;
+    /// Wall-clock at the last Loading transition (see refreshStartedAtMs()).
+    qint64 m_refreshStartedAtMs = 0;
 };

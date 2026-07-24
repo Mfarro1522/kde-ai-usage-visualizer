@@ -291,6 +291,7 @@ PlasmoidItem {
                 refreshing: ProviderRegistry.refreshBusy
                 noProviders: ProviderRegistry.enabledProviders.length === 0
                 onRefreshRequested: ProviderRegistry.refreshAll()
+                onRecoverRequested: ProviderRegistry.recoverQuotas()
                 onConfigureRequested: {
                     const action = Plasmoid.internalAction("configure")
                     if (action)

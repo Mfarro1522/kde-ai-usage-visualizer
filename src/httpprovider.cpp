@@ -106,3 +106,16 @@ void HttpProvider::fail() {
     setState(ProviderState::Error);
     m_fetching = false;
 }
+
+void HttpProvider::forceAbort() {
+    Provider::forceAbort();
+    m_timeout.stop();
+    if (m_reply) {
+        m_reply->abort();   // triggers onReplyFinished() with an error
+        m_reply->deleteLater();
+        m_reply = nullptr;
+    }
+    m_fetching = false;
+    setStatusMessage(QStringLiteral("Request aborted (stuck after suspend)"));
+    setState(ProviderState::Error);
+}

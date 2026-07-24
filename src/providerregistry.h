@@ -33,6 +33,11 @@ public:
     Q_INVOKABLE Provider *providerByName(const QString &name) const;
     Q_INVOKABLE void refreshAll();
     Q_INVOKABLE void recheckAll();
+    /// Abort any provider stuck in Loading (hung reply/process/PTY after a
+    /// suspend or a stalled CLI) and immediately start a fresh cycle. This is
+    /// what the manual "Recover" action invokes; it is safe to call even when
+    /// refreshBusy is already true.
+    Q_INVOKABLE void recoverQuotas();
     /// Lightweight: re-read enable flags from QSettings only.
     Q_INVOKABLE void syncEnabledFromSettings();
 
@@ -62,6 +67,10 @@ private:
     /// when a provider enters/leaves the Loading state due to our refreshAll().
     void onProviderStateChanged();
     void onResumeWatchdog();
+    /// Abort providers that have been in Loading past the staleness threshold
+    /// (covers both real suspend/resume and a hung reply while awake). Returns
+    /// the number of providers that were force-aborted.
+    int abortStaleLoadingProviders(qint64 nowMs, qint64 staleThresholdMs);
 
     QList<Provider *> m_providers;
     QFileSystemWatcher *m_settingsWatcher = nullptr;

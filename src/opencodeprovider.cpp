@@ -80,8 +80,11 @@ void OpenCodeProvider::refresh() {
             {QStringLiteral("functionId"), QString::fromUtf8(kFnWorkspaces)}}).toJson();
 
         QNetworkReply *reply = m_nam.post(req, payload);
+        m_activeReply = reply;
         connect(reply, &QNetworkReply::finished, this, [this, reply]() {
             reply->deleteLater();
+            if (m_activeReply == reply)
+                m_activeReply = nullptr;
             if (reply->error() != QNetworkReply::NoError) {
                 // Fall through to local db
                 m_fetching = false;
@@ -136,8 +139,11 @@ void OpenCodeProvider::fetchSubscription(const QString &workspaceId) {
     };
 
     QNetworkReply *reply = m_nam.post(req, QJsonDocument(payload).toJson());
+    m_activeReply = reply;
     connect(reply, &QNetworkReply::finished, this, [this, reply]() {
         reply->deleteLater();
+        if (m_activeReply == reply)
+            m_activeReply = nullptr;
         m_fetching = false;
         if (reply->error() != QNetworkReply::NoError) {
             fail(QStringLiteral("subscription.get failed (error %1)").arg(int(reply->error())));
@@ -206,4 +212,16 @@ void OpenCodeProvider::fail(const QString &msg) {
     setStatusMessage(msg);
     setState(ProviderState::Error);
     m_fetching = false;
+}
+
+void OpenCodeProvider::forceAbort() {
+    Provider::forceAbort();
+    if (m_activeReply) {
+        m_activeReply->abort();
+        m_activeReply->deleteLater();
+        m_activeReply = nullptr;
+    }
+    m_fetching = false;
+    setStatusMessage(QStringLiteral("OpenCode request aborted (stuck after suspend)"));
+    setState(ProviderState::Error);
 }

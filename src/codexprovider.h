@@ -15,6 +15,7 @@ public:
 
     void refresh() override;
     void recheckAvailability() override;
+    void forceAbort() override;
     QString authHint() const override { return QStringLiteral("Uses local Codex CLI session (~/.codex)"); }
 
 private slots:
