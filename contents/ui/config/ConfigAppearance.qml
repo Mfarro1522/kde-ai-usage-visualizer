@@ -100,19 +100,23 @@ Item {
     function applyCompactStyleDefaults(style) {
         const s = (style || "bar").toLowerCase()
         if (s === "circle") {
-            cfg_compact_width = 72
+            if (!cfg_compact_auto_width && (!cfg_compact_width || cfg_compact_width < 48))
+                cfg_compact_width = 72
             cfg_compact_circle_size = Math.max(cfg_compact_circle_size || 0, 18)
             cfg_compact_show_percent = true
         } else if (s === "text") {
-            cfg_compact_width = 90
+            if (!cfg_compact_auto_width && (!cfg_compact_width || cfg_compact_width < 48))
+                cfg_compact_width = 90
             cfg_compact_show_percent = false
         } else if (s === "minimal") {
-            cfg_compact_width = 56
+            if (!cfg_compact_auto_width && (!cfg_compact_width || cfg_compact_width < 48))
+                cfg_compact_width = 56
             cfg_compact_show_percent = false
         } else if (["blocks", "ascii", "hash", "dots", "braille"].indexOf(s) >= 0) {
-            cfg_compact_width = 130
+            if (!cfg_compact_auto_width && (!cfg_compact_width || cfg_compact_width < 48))
+                cfg_compact_width = 130
             if (!cfg_ascii_width) cfg_ascii_width = 8
-        } else if (!cfg_compact_width || cfg_compact_width < 80) {
+        } else if (!cfg_compact_width || cfg_compact_width < 48) {
             cfg_compact_width = 120
         }
     }
