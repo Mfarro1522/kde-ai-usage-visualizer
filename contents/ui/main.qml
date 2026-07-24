@@ -68,32 +68,39 @@ PlasmoidItem {
     }
 
     // ── Auto size helpers (used when style changes; manual sliders override via cfg) ──
-    function compactContentWidth() {
+    function compactAutoContentWidth() {
         const style = compactStyle
         const pad = 8
         const gap = 6
-        let w = pad
+        let width = pad
+
         if (cfg.compact_show_icon !== false)
-            w += (cfg.compact_icon_size || 22) + gap
+            width += (cfg.compact_icon_size || 22) + gap
         if (cfg.compact_show_name)
-            w += 52 + gap
+            width += 52 + gap
 
         if (style === "circle")
-            w += (cfg.compact_circle_size || 18)
+            width += (cfg.compact_circle_size || 18)
         else if (style === "text")
-            w += 58
+            width += 58
         else if (style === "minimal")
-            w += 26
+            width += 26
         else if (style === "blocks" || style === "ascii" || style === "hash"
                  || style === "dots" || style === "braille")
-            w += Math.max(48, ((cfg.ascii_width || 8) + 2) * 8)
+            width += Math.max(48, ((cfg.ascii_width || 8) + 2) * 8)
         else
-            // bar: use configured width as total target
-            return Math.max(56, cfg.compact_width || 120)
+            width += Math.max(28, (cfg.compact_width || 120) - 48)
 
         if (cfg.compact_show_percent !== false && style !== "text" && style !== "minimal")
-            w += gap + 30
-        return Math.ceil(w + pad)
+            width += gap + 30
+
+        return Math.ceil(Math.max(28, width + pad))
+    }
+
+    function compactContentWidth() {
+        if (!cfg.compact_auto_width)
+            return Math.max(48, cfg.compact_width || 120)
+        return compactAutoContentWidth()
     }
 
     function expandedContentWidth() {
@@ -155,12 +162,10 @@ PlasmoidItem {
     compactRepresentation: Item {
         id: compact
 
-        // Fit content for circle/text/ascii; bar uses slider width
+        // Fit the indicator exactly in automatic mode; manual mode uses the configured width.
         Layout.preferredWidth: root.compactContentWidth()
-        Layout.minimumWidth: Layout.preferredWidth
-        Layout.maximumWidth: root.compactStyle === "bar"
-                             ? Math.max(Layout.preferredWidth, cfg.compact_width || 120)
-                             : Layout.preferredWidth
+        Layout.minimumWidth: root.compactContentWidth()
+        Layout.maximumWidth: root.compactContentWidth()
         Layout.preferredHeight: {
             if (root.compactStyle === "circle")
                 return Math.max(22, (cfg.compact_circle_size || 18) + 4)
