@@ -1,98 +1,81 @@
 # KDE AI Usage Visualizer
 
-**Plasma 6 panel widget** for your AI coding-plan quotas — live meters, not screenshots.
+Un widget para el panel de **KDE Plasma 6** que te muestra, en vivo, cuánta cuota te queda en tus planes de IA para programar. La idea es la misma que [codex-bar](https://github.com/...) pero pensada para Linux + KDE, con varios proveedores y un look que se integra con tu tema.
 
-> KDE · Plasma 6 · plasmoid · AI usage · coding plan · quota · rate limit · tokens · Z.ai · MiniMax · Claude · Codex · Antigravity · OpenCode · OpenAI · Anthropic · GLM · capsule bar · system tray alternative · Linux desktop
+> KDE · Plasma 6 · plasmoid · IA · coding plan · cuota · rate limit · tokens · Z.ai · MiniMax · Claude · Codex · Antigravity · OpenCode · OpenAI · Anthropic · GLM
 
 [![License: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
 [![UI: CC-BY-SA 4.0](https://img.shields.io/badge/ui_assets-CC--BY--SA_4.0-green.svg)](NOTICE)
 [![Plasma 6](https://img.shields.io/badge/Plasma-6-1d99f3.svg)](https://kde.org/plasma-desktop)
-[![Tests](https://img.shields.io/badge/tests-10%20passing-brightgreen)](#tests)
 
 ---
 
-## Why this exists
+## ¿Qué es esto?
 
-Most quota tools are macOS-only or miss the APIs you actually use. This one is **native KDE Plasma 6**: panel widget, popup cards, themes, and the providers others skip (**Z.ai**, **MiniMax**, **Antigravity**, **OpenCode**) plus **Codex** / **Claude** via local CLI.
+Si usas servicios como **OpenAI Codex**, **Claude Code**, **Z.ai (GLM)**, **MiniMax**, **Antigravity** u **OpenCode**, seguramente alguna vez te topaste con que el plan se te acabó en el peor momento y no te diste cuenta. Este widget pone esa información directamente en la barra de tareas de tu escritorio, así la ves siempre de un vistazo.
 
-| Panel | Popup |
-|-------|--------|
-| Bar · circle · text · ASCII | Cards · dense · circle grid · ASCII dashboard |
-| Auto-fit size by style | Color palettes (pastel, neon, ocean…) |
+No es una app aparte, no abre una ventana, no necesita que recuerdes entrar a una página. Es un pequeño icono/barra en tu panel que se actualiza solo y te dice **qué cuota está más cerca de agotarse** antes de que pase.
 
-**Providers:** Z.ai · MiniMax · Codex · Claude Code · Antigravity (`agy`) · OpenCode
+### ¿Qué se ve en el panel?
 
-**Auth styles:** API keys · CLI session · local language-server · browser cookie
+Una de estas formas, según el tamaño del espacio y tu preferencia:
+
+- **Barra** con el porcentaje usado
+- **Anillo/círculo** con el porcentaje adentro
+- **Icono** minimalista (para cuando el panel está vertical o muy angosto)
+- **Texto** mostrando el número
+
+Y al hacer clic, se abre un popup con el detalle ordenado: primero la cuota más crítica, después tarjetas por proveedor con su estado, ventanas de tiempo y tiempo restante.
+
+### ¿Qué proveedores entiende?
+
+| Proveedor       | Cómo se conecta                                  |
+|-----------------|--------------------------------------------------|
+| **Z.ai** (GLM)  | API key directa                                  |
+| **MiniMax**     | API key directa (`sk-cp-…`)                      |
+| **OpenAI Codex**| Reusa la sesión de la CLI `codex` ya logueada    |
+| **Claude Code** | Reusa la sesión de la CLI `claude` ya logueada   |
+| **Antigravity** | Lee la sesión del language server local (`agy`)  |
+| **OpenCode**    | Cookie del navegador o ID del workspace          |
+
+Los que no configures simplemente no aparecen en el panel — no dan error ni ocupan lugar.
+
+### ¿Y el tema?
+
+El widget usa los **tokens semánticos de Kirigami** (los mismos que usan las apps nativas de KDE). Eso significa que:
+
+- **Solo tema oscuro por ahora**, pero dentro de eso funciona con Breeze oscuro, temas translúcidos, opacos, de alto contraste, etc.
+- Los colores de texto y fondo **los toma del tema** automáticamente, no están hardcodeados.
+- El color de cada proveedor se usa solo como **señal** (puntito, icono, anillo) — nunca como color de texto, así no pelean con tu tema.
+- Tendrás cero contrastes rotos si tu tema es oscuro pero con detalles de color.
 
 ---
 
-## Install
+## Instalación
 
-### From source (any Plasma 6 distro)
+### Lo rápido (cualquier distro con Plasma 6)
 
 ```bash
 git clone https://github.com/mfarro1522/kde-ai-usage-visualizer.git
 cd kde-ai-usage-visualizer
-./scripts/install.sh --deps-only   # distro packages
-./scripts/install.sh               # user install → ~/.local
-# or: ./scripts/install.sh --system
+./scripts/install.sh --deps-only   # instala paquetes del sistema
+./scripts/install.sh               # instala en tu usuario (~/.local)
+# o: ./scripts/install.sh --system  # instalación global del sistema
 ```
 
-1. Restart Plasma (`plasmashell --replace &` or log out/in)
-2. **Add Widgets** → search **AI Usage** / **Uso de IA**
-3. **Configure** → enable providers + keys / CLI
+Después:
 
-User installs need the QML import path set once (the installer writes it for you):
+1. **Reinicia Plasma** — la forma más fácil es cerrar sesión y volver a entrar, o ejecutar `plasmashell --replace &` en una terminal.
+2. Click derecho en el panel → **Añadir widgets** → busca **"AI Usage"** (o **"Uso de IA"**).
+3. Click derecho sobre el widget → **Configurar** → activa los proveedores que uses y pega tus claves / verifica que las CLIs estén logueadas.
 
-```bash
-# ~/.config/environment.d/qml-planfuel.conf
-# (already done by install.sh for ~/.local)
-```
+### Si instalaste en tu usuario (`~/.local`)
 
-### Provider setup
+El instalador ya deja escrito el path de QML en `~/.config/environment.d/qml-planfuel.conf`. Si por algún motivo el widget no carga, comprobá que ese archivo exista y reiniciá sesión.
 
-| Provider | What you need | Where to get it |
-|----------|---------------|-----------------|
-| **Z.ai** | API key (raw token) | https://z.ai/ → Coding Plan dashboard |
-| **MiniMax** | API key (`sk-cp-…`) | https://platform.minimaxi.com/ → Token Plan |
-| **Codex** | `codex` CLI installed + signed in | https://github.com/openai/codex |
-| **Claude** | `claude` CLI installed + signed in | https://claude.ai/code |
-| **Antigravity** | `agy` running (reads local LSP) | https://antigravity.google.com/ |
-| **OpenCode** | Browser cookie or workspace ID | https://opencode.ai/ → sign in, copy `Cookie:` header |
+### Compilar a mano (opcional)
 
-Providers without credentials stay disabled and never appear in the panel.
-
----
-
-## Privacy & data handling
-
-This widget talks directly to your AI providers — no proxy, no telemetry, no
-third-party endpoints. What goes where:
-
-| What | Where it's stored | Who reads it |
-|------|-------------------|--------------|
-| API keys (Z.ai, MiniMax) | `~/.config/aiusage/plasmoid.conf`, **mode `0600`** | Only the plasmoid, only on your machine |
-| OpenCode cookie / workspace ID | Same file, same perms | Same |
-| Codex / Claude auth | Reused from `~/.codex/auth.json`, `~/.claude/.credentials.json` | The CLI itself manages it; we don't write it |
-| Antigravity token | Read from the local `agy` process via `ps` | Not stored by the widget |
-
-**Network behavior:**
-- Z.ai, MiniMax, OpenCode: HTTPS direct, **system proxy disabled** for credential-bearing requests, **no redirects followed**.
-- Codex, Claude: subprocess JSON-RPC / PTY, no network from the widget itself.
-- Antigravity: HTTPS to `127.0.0.1:<port>` only (the local language server), TLS verify relaxed because the server is self-signed on loopback.
-
-**Known limitations** (see [docs/SEGURIDAD_AUDITORIA.md](docs/SEGURIDAD_AUDITORIA.md) for the full audit):
-- Credentials are stored in a config file with restrictive `0600` permissions, **not** in KWallet yet. KWallet integration is tracked in [the roadmap](docs/PLAN_PUBLICACION.md).
-- The Antigravity CSRF token is visible to other local users via `ps`. Do **not** use Antigravity on a shared multi-user machine without `hidepid=2`.
-
-To wipe all stored credentials:
-```bash
-rm -f ~/.config/aiusage/plasmoid.conf
-```
-
----
-
-## Build from source (manual)
+Si preferís ver cada paso:
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=~/.local
@@ -100,146 +83,145 @@ cmake --build build -j"$(nproc)"
 cmake --install build
 ```
 
-### <a name="tests"></a>Tests
+---
 
-```bash
-cmake -B build && cmake --build build
-ctest --test-dir build --output-on-failure
-```
+## Configurar cada proveedor
 
-The test suite covers the JSON parsers of the HTTP-based providers
-(Z.ai and MiniMax) with fixtures including malformed payloads and
-out-of-range values. Codex/Claude/Antigravity parsers are exercised
-at runtime via the CLIs themselves.
+Acá va lo que necesitás tener listo para que cada proveedor aparezca en el widget.
+
+| Proveedor       | Requisito                                                  | Dónde conseguirlo                                       |
+|-----------------|------------------------------------------------------------|---------------------------------------------------------|
+| **Z.ai**        | API key (token crudo)                                      | <https://z.ai/> → panel del Coding Plan                 |
+| **MiniMax**     | API key con prefijo `sk-cp-…`                              | <https://platform.minimaxi.com/> → Token Plan           |
+| **Codex**       | Tener la CLI `codex` instalada y haber hecho `codex login` | <https://github.com/openai/codex>                       |
+| **Claude**      | Tener la CLI `claude` instalada y haber iniciado sesión    | <https://claude.ai/code>                                |
+| **Antigravity** | Tener la app `agy` corriendo                               | <https://antigravity.google.com/>                       |
+| **OpenCode**    | Cabecera `Cookie:` completa o un workspace ID (`wrk_…`)    | <https://opencode.ai/> → Settings → Cookies             |
+
+**Tip:** en Codex y Claude, el widget **no guarda** tus credenciales — reusa la sesión que ya manejan esas CLIs en `~/.codex/` y `~/.claude/`. Si ya podés usar la CLI, el widget te anda sin tocar nada más.
 
 ---
 
-## Configuration reference
+## Privacidad y datos
 
-Open **Configure** from the widget context menu. All options live in two tabs:
+Esto es importante: el widget habla **directo** con cada proveedor de IA. No hay servidor intermedio, no hay telemetría, no hay analytics. Lo único que sale de tu máquina son pedidos HTTPS a las APIs de los servicios que vos mismo configuraste, llevando tus propias credenciales para pedir **tu propia** cuota.
 
-**Providers** — scannable status rows (icon, name, auth method, status, enable switch) with an expandable credential editor (explicit **Save / Cancel**), refresh interval (1 / 3 / 5 / 15 min), and a re-detect button.
+### ¿Dónde queda cada cosa?
 
-**Appearance** — the main choices first: **color source** (brand / palette / system highlight), **panel shape** (bar / ring / icon), **density** (comfortable / compact), show percent/icon, with a **live preview of the real panel widget**. A collapsible **Advanced** section exposes palettes, exact widths/thicknesses, ASCII width, borders, corner radius and the legacy popup layouts.
+| Dato                                  | Dónde se guarda                                  | Quién lo lee              |
+|---------------------------------------|--------------------------------------------------|---------------------------|
+| API keys (Z.ai, MiniMax)              | `~/.config/aiusage/plasmoid.conf`, permisos `0600` | Solo el widget, en tu PC |
+| Cookie / workspace ID de OpenCode     | Mismo archivo, mismos permisos                   | Solo el widget            |
+| Auth de Codex / Claude                | La los maneja la CLI en `~/.codex/` y `~/.claude/` | La CLI, no el widget     |
+| Token de Antigravity                  | Se lee del proceso `agy` con `ps`, no se persiste | Nadie, no se guarda       |
 
-Configurable keys are documented in [`contents/config/main.xml`](contents/config/main.xml).
+### Comportamiento de red
 
-### Popup layouts
+- **Z.ai, MiniMax, OpenCode**: HTTPS directo, **sin proxy del sistema** para los pedidos con credenciales, **no se siguen redirects**.
+- **Codex, Claude**: subproceso JSON-RPC / PTY — el widget no hace pedidos de red, habla con la CLI local.
+- **Antigravity**: HTTPS solo a `127.0.0.1:<puerto>` (el language server local). La verificación de TLS está relajada porque ese server usa un certificado self-signed en loopback.
 
-- **Summary + detail** (`overview`, default for new installs) — an aggregate sync-health header, a "tightest quota" card, an accessible provider tab selector, and one provider detailed at a time.
-- Legacy layouts (**Cards**, **Dense cards**, **Compact list**, **Circle grid**, **ASCII dashboard**) remain selectable under Appearance → Advanced.
+### Cosas a tener en cuenta
 
-## Localization
-
-The widget uses KDE's `i18n()` flow. Strings live in the QML/C++ sources; a
-Spanish catalog seed is at [`po/es/aiusage.po`](po/es/aiusage.po) and the
-extraction script at [`Messages.sh`](Messages.sh). To regenerate the catalog
-template under KDE's tooling, run `Messages.sh` then `msgmerge` the existing
-`.po` files against the produced `.pot`. See
-[docs/UI_STATE_MATRIX.md](docs/UI_STATE_MATRIX.md) for the visual test matrix.
-
----
-
-## What's new (UI redesign)
-
-The 0.4 cycle ships a full UI/UX redesign driven by
-[PLAN_REDISENO_UI_KDE.md](PLAN_REDISENO_UI_KDE.md):
-
-- **Adaptive panel indicator** that surfaces the *tightest* limit (not an
-  arbitrary window), adapts to panel orientation/size, and communicates every
-  state without colour-only cues.
-- **Summary-first popup** answering "which quota is closest to running out?"
-  before any detail, with conservative freshness ("synced now" is never shown
-  when only one of several providers updated).
-- **Native controls** throughout — no hand-rolled translucent buttons that
-  clash with non-glassy themes.
-- **Theme-agnostic tokens**: text/background colours come from Kirigami semantic
-  roles; brand colour is a signal (icon/dot/ring/bar), never the primary text
-  colour. Works across Breeze light/dark, translucent, opaque and high-contrast.
-
-See the [Changelog](CHANGELOG.md) for the full list.
+- Las credenciales se guardan en un archivo con permisos `0600` (solo vos), **todavía no en KWallet**. Si KWallet es un requisito duro para vos, esperá a la versión correspondiente del roadmap.
+- El token CSRF de Antigravity queda visible para otros usuarios locales a través de `ps`. **No uses Antigravity en una máquina multi-usuario** a menos que el sistema tenga `hidepid=2` en `/proc`.
+- Para borrar todo lo guardado:
+  ```bash
+  rm -f ~/.config/aiusage/plasmoid.conf
+  ```
 
 ---
 
-## Troubleshooting
+## Configuración (lo que se puede tocar)
 
-**Widget doesn't appear after install**
-- Re-login or `killall plasmashell && plasmashell --replace &`
-- For `~/.local` installs, verify `~/.config/environment.d/qml-planfuel.conf` exists
-- Run `kpackagetool6 --type Plasma/Applet -l` to confirm it's registered
+Toda la configuración está en **Configurar** (click derecho sobre el widget). Hay dos pestañas.
 
-**Provider shows "Not configured" / "setup needed"**
-- Z.ai / MiniMax: open Settings, paste the API key, press Tab (saves on focus loss)
-- Codex / Claude: make sure the CLI is on `PATH` and signed in (`codex login` / open `claude` once)
-- Antigravity: the `agy` app must be running
-- OpenCode: paste the full `Cookie:` header from your signed-in browser session
+### Pestaña **Proveedores**
 
-**Codex CLI exited early**
-- Run `codex login` and confirm `~/.codex/auth.json` exists
-- Try `codex -s read-only -a untrusted app-server` manually — if it prints JSON, the widget should work
+- Lista scannable con ícono, nombre, método de auth, estado y switch para activar/desactivar.
+- Editor de credenciales expandible, con **Guardar / Cancelar** explícitos (no se guarda al vuelo).
+- Intervalo de refresh: 1 / 3 / 5 / 15 minutos.
+- Botón **re-detectar** para que vuelva a buscar las CLIs y procesos.
 
-**Antigravity shows no data**
-- Check the `agy` process is running: `ps -ax | grep language_server`
-- Install `lsof` if missing (used to resolve the listening port)
+### Pestaña **Apariencia**
 
-**OpenCode cookie stopped working**
-- Cookies expire; re-copy from opencode.ai → Settings → Cookies
-- Or set the workspace ID manually (`wrk_…`) to skip cookie lookup
+Lo principal, arriba:
 
-**API key / cookie leaked or rotated**
-- Remove `~/.config/aiusage/plasmoid.conf` and re-enter credentials
-- For OpenCode specifically: invalidate the session from opencode.ai → Settings → Sessions
+- **Origen del color**: color de marca del proveedor / paleta / color de destaque del sistema.
+- **Forma del panel**: barra / anillo / icono.
+- **Densidad**: cómoda / compacta.
+- Mostrar porcentaje / mostrar icono.
+- **Preview en vivo** del widget real con tus cambios.
+
+Después hay una sección **Avanzado** (plegable) con paletas, anchos, espesores, bordes, radio de las esquinas y los layouts clásicos del popup.
+
+---
+
+## Problemas comunes
+
+**El widget no aparece después de instalar**
+- Cerrá sesión y volvé a entrar, o `killall plasmashell && plasmashell --replace &`.
+- Si instalaste en `~/.local`, fijate que exista `~/.config/environment.d/qml-planfuel.conf`.
+- Verificá que esté registrado: `kpackagetool6 --type Plasma/Applet -l`.
+
+**Un proveedor queda en "No configurado"**
+- **Z.ai / MiniMax**: abrí Configuración, pegá la API key, presioná **Guardar**.
+- **Codex / Claude**: verificá que la CLI esté en el `PATH` y que hayas hecho login (`codex login` / abrir `claude` una vez).
+- **Antigravity**: la app `agy` tiene que estar corriendo.
+- **OpenCode**: pegá la cabecera `Cookie:` completa de la sesión del navegador.
+
+**Codex se cierra enseguida**
+- Hacé `codex login` y comprobá que exista `~/.codex/auth.json`.
+- Probá `codex -s read-only -a untrusted app-server` manualmente — si escupe JSON, el widget debería andar.
+
+**Antigravity no muestra datos**
+- Verificá que esté corriendo: `ps -ax | grep language_server`.
+- Si no está, abrí la app de Antigravity.
+
+**El cookie de OpenCode dejó de funcionar**
+- Las cookies expiran. Volvé a copiarla desde opencode.ai → Settings → Cookies.
+- O, para evitar la cookie, configurá manualmente el workspace ID (`wrk_…`).
+
+**Se me filtró / rotó una credencial**
+- Borrá `~/.config/aiusage/plasmoid.conf` y volvé a ingresarla.
+- En OpenCode, también podés invalidar la sesión desde opencode.ai → Settings → Sessions.
 
 ---
 
 ## FAQ
 
-**Will it work on Plasma 5?**
-No. Plasma 6 + Qt 6.5+ are required. The QML imports PlasmaComponents 3 and Kirigami from the Plasma 6 stack.
+**¿Funciona en Plasma 5?**
+No. Necesita Plasma 6 + Qt 6.5+.
 
-**Does it send my usage data anywhere?**
-No. No analytics, no crash reporting, no telemetry. The only outbound requests are to your AI providers, and they carry only your credentials to fetch your own quota.
+**¿Manda mis datos de uso a algún lado?**
+No. No hay analytics, ni crash reporting, ni telemetría. Lo único que sale son pedidos a los proveedores de IA, llevando tus propias credenciales para pedir tu propia cuota.
 
-**Will my API keys be safe?**
-They are stored at `0600` permissions, which stops other users and most accidental leaks. They are **not** in KWallet yet — if that's a hard requirement for you, wait for [roadmap item 3.1](docs/PLAN_PUBLICACION.md).
+**¿Están seguras mis API keys?**
+Se guardan con permisos `0600` (sólo vos podés leerlas). **No** están en KWallet todavía.
 
-**Can I add my own provider?**
-Not yet via plugin. The architecture (`HttpProvider` base, `CliProvider` pattern) is documented in [`docs/ROADMAP.md`](docs/ROADMAP.md); PRs welcome.
+**¿Puedo agregar un proveedor que no esté?**
+Por ahora no hay sistema de plugins. Si querés sumarlo, el código sigue un patrón claro (`HttpProvider` y `CliProvider`) — los PRs son bienvenidos.
 
-**Why does it need PTY / QProcess?**
-Claude Code and Codex don't expose a public HTTP API for rate limits. We reuse the session the CLI already authenticated locally (in `~/.codex` / `~/.claude`).
+**¿Por qué usa PTY / QProcess para algunos?**
+Codex y Claude no exponen una API HTTP pública para consultar rate limits. Entonces el widget reusa la sesión que esas CLIs ya autenticaron localmente.
 
-**Is this affiliated with Anthropic / OpenAI / Google / Z.ai / MiniMax / OpenCode?**
-No. See [NOTICE](NOTICE) — brand icons are used for identification only.
-
----
-
-## Keywords / discoverability
-
-`KDE` `Plasma 6` `plasmoid` `panel widget` `AI coding plan` `usage meter` `quota tracker`
-`Z.ai` `GLM` `MiniMax` `Claude Code` `OpenAI Codex` `Antigravity` `OpenCode`
-`rate limits` `5-hour window` `weekly quota` `Linux` `Arch` `CachyOS` `Fedora` `Kubuntu`
+**¿Tiene algo que ver con Anthropic, OpenAI, Google, Z.ai, MiniMax u OpenCode?**
+No. Los logos son marcas de sus dueños y se usan sólo para identificar al proveedor. Ver [NOTICE](NOTICE).
 
 ---
 
-## Contributing
+## Contribuir
 
-Issues and PRs at <https://github.com/Mfarro1522/kde-ai-usage-visualizer>.
+Issues y PRs en <https://github.com/Mfarro1522/kde-ai-usage-visualizer>.
 
-For the publication roadmap and current status, see
-[docs/PLAN_PUBLICACION.md](docs/PLAN_PUBLICACION.md).
+Para el roadmap de publicación y el estado actual, mirá [docs/PLAN_PUBLICACION.md](docs/PLAN_PUBLICACION.md).
 
-To report a security issue, see [SECURITY guidelines in the audit doc](docs/SEGURIDAD_AUDITORIA.md)
-or open a private GitHub security advisory.
+Para reportar un problema de seguridad, mirá [docs/SEGURIDAD_AUDITORIA.md](docs/SEGURIDAD_AUDITORIA.md) o abrí un advisory privado en GitHub.
 
 ---
 
-## License
+## Licencia
 
-- **Source code** (`.cpp`, `.h`, `.qml`, scripts, build): **MIT** — see [LICENSE](LICENSE).
-- **UI assets** (themes, original graphics): **CC-BY-SA 4.0**.
-- **Brand logos** in `resources/` are trademarks of their owners, used for
-  identification only. See [NOTICE](NOTICE) for the full statement.
-
-Not affiliated with or endorsed by Anthropic, OpenAI, Google, Z.ai,
-MiniMax or OpenCode.
+- **Código fuente** (`.cpp`, `.h`, `.qml`, scripts, build): **MIT** — ver [LICENSE](LICENSE).
+- **Assets de UI** (temas, gráficos originales): **CC-BY-SA 4.0**.
+- **Logos de marcas** en `resources/`: son marcas registradas de sus dueños, se usan sólo para identificación. Ver [NOTICE](NOTICE).
