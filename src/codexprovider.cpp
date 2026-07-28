@@ -2,6 +2,7 @@
 #include "util.h"
 #include "quoparsers.h"
 
+#include <QCoreApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -41,7 +42,7 @@ void CodexProvider::recheckAvailability() {
         // No CLI on PATH / safe extra dirs → provider can't run at all.
         setAvailable(false);
         setState(ProviderState::Unavailable);
-        setStatusMessage(QStringLiteral("Install Codex CLI to enable"));
+        setStatusMessage(tr("Install Codex CLI to enable"));
         return;
     }
 
@@ -50,7 +51,7 @@ void CodexProvider::recheckAvailability() {
     // because some app-server flows authenticate without that file.
     setAvailable(true);
     if (!fileExists(auth))
-        setStatusMessage(QStringLiteral("CLI found — sign in with `codex` if needed"));
+        setStatusMessage(tr("CLI found — sign in with `codex` if needed"));
     else
         setStatusMessage({});
 }
@@ -173,7 +174,7 @@ void CodexProvider::handleLine(const QByteArray &line) {
         QJsonObject root = msg.value(QStringLiteral("result")).toObject();
         const UsageSnapshot snap = QuoParsers::parseCodexRateLimits(root);
         if (snap.limits.isEmpty()) {
-            fail(QStringLiteral("No rate limits in response"));
+            fail(tr("No rate limits in response"));
             return;
         }
         setSnapshot(snap);
@@ -214,7 +215,7 @@ void CodexProvider::onFinished(int, QProcess::ExitStatus) {
     if (m_phase != Phase::Done && m_phase != Phase::Idle) {
         // Unexpected exit before we got data
         if (state() == ProviderState::Loading) {
-            setStatusMessage(QStringLiteral("Codex CLI exited early — try `codex login`"));
+            setStatusMessage(tr("Codex CLI exited early — try `codex login`"));
             setState(ProviderState::Error);
         }
     }
@@ -232,7 +233,7 @@ void CodexProvider::onError(QProcess::ProcessError err) {
 
     m_timeout.stop();
     if (m_phase == Phase::Done) return;
-    fail(QStringLiteral("Failed to start codex CLI"));
+    fail(tr("Failed to start codex CLI"));
     // FailedToStart does not guarantee a finished() signal, so release the
     // process here. Other errors finish through onFinished().
     if (err == QProcess::FailedToStart) {
@@ -247,7 +248,7 @@ void CodexProvider::onError(QProcess::ProcessError err) {
 void CodexProvider::onTimeout() {
     if (m_phase == Phase::Idle || m_phase == Phase::Done)
         return;
-    fail(QStringLiteral("Codex CLI timed out while loading usage"));
+    fail(tr("Codex CLI timed out while loading usage"));
 }
 
 void CodexProvider::discardProcess() {

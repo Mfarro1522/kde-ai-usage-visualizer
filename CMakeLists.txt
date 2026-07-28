@@ -19,6 +19,12 @@ if(ECM_FOUND)
     include(KDEInstallDirs)
     include(KDECMakeSettings OPTIONAL)
     include(ECMPoQmTools OPTIONAL RESULT_VARIABLE _ecm_poqm)
+    # Compile and install the Spanish catalog. ECMPoQmTools was included but
+    # never invoked (ARQ-05): the .po existed yet no .qm reached the install
+    # tree, so every C++/QML string showed in English regardless of LANGUAGE.
+    if(COMMAND ecm_install_po_files_as_qm)
+        ecm_install_po_files_as_qm(po)
+    endif()
 endif()
 
 # Plasma C++ libs are NOT required — this is a QML applet + pure Qt network plugin.

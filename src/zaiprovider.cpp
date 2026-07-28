@@ -4,6 +4,7 @@
 #include "securesettings.h"
 #include "logging.h"
 
+#include <QCoreApplication>
 #include <QJsonObject>
 #include <QJsonArray>
 
@@ -19,7 +20,7 @@ void ZaiProvider::recheckAvailability() {
     setAvailable(ok);
     if (!ok) {
         setState(ProviderState::Unavailable);
-        setStatusMessage(QStringLiteral("Add API key in Settings"));
+        setStatusMessage(tr("Add API key in Settings"));
     } else {
         setStatusMessage({});
     }

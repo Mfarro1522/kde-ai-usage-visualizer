@@ -7,6 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: aiusage\n"
 "Report-Msgid-Bugs-To: https://github.com/Mfarro1522/aiusage\n"
+"POT-Creation-Date: 2026-07-28 17:52-0500\n"
 "PO-Revision-Date: 2026-07-22 00:00+0000\n"
 "Last-Translator: AI Usage Visualizer contributors\n"
 "Language-Team: Spanish <kde-i18n-doc@kde.org>\n"
@@ -16,345 +17,856 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-# ── Popup header / titles ────────────────────────────────────────────────
-msgid "AI Usage"
-msgstr "Uso de IA"
+#: contents/ui/components/CriticalLimitSummary.qml:67
+msgid "Couldn't refresh quotas"
+msgstr "No se pudieron actualizar las cuotas"
 
-msgid "Refresh"
-msgstr "Actualizar"
+#: contents/ui/components/CriticalLimitSummary.qml:68
+msgid "No provider data yet"
+msgstr "Aún no hay datos de proveedores"
 
-msgid "Refresh now"
-msgstr "Actualizar ahora"
+#: contents/ui/components/CriticalLimitSummary.qml:75
+msgid "Check your connection and try again."
+msgstr "Comprueba tu conexión e inténtalo de nuevo."
 
+#: contents/ui/components/CriticalLimitSummary.qml:76
+msgid "Enable a provider in Settings to see usage."
+msgstr "Habilita un proveedor en Ajustes para ver el uso."
+
+#: contents/ui/components/CriticalLimitSummary.qml:83
+#: contents/ui/components/PopupFooter.qml:74
+msgid "Configure…"
+msgstr "Configurar…"
+
+#: contents/ui/components/CriticalLimitSummary.qml:117
+msgctxt "provider and remaining quota"
+msgid "%1 %2%"
+msgstr ""
+
+#: contents/ui/components/CriticalLimitSummary.qml:133
+msgid "Dismiss warning"
+msgstr ""
+
+#: contents/ui/components/CriticalLimitSummary.qml:145
+msgctxt "some providers failed"
+msgid "%1 provider could not be refreshed"
+msgid_plural "%1 providers could not be refreshed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/LimitRow.qml:62
+#: contents/ui/components/ProviderSelectorButton.qml:87
+#, fuzzy, javascript-format
+msgid "%1% left"
+msgstr "%1 % restante"
+
+#: contents/ui/components/PanelQuotaIndicator.qml:252
+msgid "Status indicator"
+msgstr "Indicador de estado"
+
+# ── Panel compact states ─────────────────────────────────────────────────
+#: contents/ui/components/PanelQuotaIndicator.qml:278
+msgid "No provider"
+msgstr "Sin proveedor"
+
+#: contents/ui/components/PanelQuotaIndicator.qml:280
+msgid "Open Settings to enable a provider."
+msgstr "Abre Ajustes para habilitar un proveedor."
+
+#: contents/ui/components/PanelQuotaIndicator.qml:281
+#: contents/ui/components/PopupHeader.qml:99
+#: contents/ui/components/ProviderDetail.qml:71
 msgid "Updating…"
 msgstr "Actualizando…"
 
-msgid "Updating quotas"
-msgstr "Actualizando cuotas"
+#: contents/ui/components/PanelQuotaIndicator.qml:284
+#: contents/ui/components/ProviderDetail.qml:76
+#: contents/ui/components/ProviderSelectorButton.qml:88
+msgid "No data"
+msgstr "Sin datos"
 
-msgid "Refresh all providers"
-msgstr "Actualizar todos los proveedores"
+#: contents/ui/components/PanelQuotaIndicator.qml:289
+msgid "Tightest: %1 — %2% left"
+msgstr "Más ajustado: %1 — %2 % restante"
 
-msgid "Refresh quotas"
-msgstr "Actualizar cuotas"
+#: contents/ui/components/PanelQuotaIndicator.qml:292
+msgid "%1: %2% left"
+msgstr "%1: %2 % restante"
+
+#: contents/ui/components/PanelQuotaIndicator.qml:298
+#: contents/ui/components/PopupHeader.qml:40
+msgid "updated just now"
+msgstr "actualizado ahora"
+
+#: contents/ui/components/PanelQuotaIndicator.qml:299
+#: contents/ui/components/PopupHeader.qml:41
+msgid "updated %1m ago"
+msgstr "actualizado hace %1m"
+
+#: contents/ui/components/PanelQuotaIndicator.qml:300
+#: contents/ui/components/PopupHeader.qml:42
+msgid "updated %1h ago"
+msgstr "actualizado hace %1h"
+
+#: contents/ui/components/PanelQuotaIndicator.qml:301
+#: contents/ui/components/PopupHeader.qml:43
+#, javascript-format
+msgid "updated %1d ago"
+msgstr "actualizado hace %1d"
+
+#: contents/ui/components/PanelQuotaIndicator.qml:303
+#: contents/ui/components/ProviderDetail.qml:173
+msgid "Data may be outdated"
+msgstr "Los datos pueden estar desactualizados"
+
+#: contents/ui/components/PanelQuotaIndicator.qml:304
+msgid "Last update failed — showing cached data"
+msgstr "La última actualización falló — mostrando datos en caché"
+
+#: contents/ui/components/PopupFooter.qml:45
+msgid "Recover"
+msgstr ""
+
+#: contents/ui/components/PopupFooter.qml:64
+msgid "Force-recover stuck providers and refresh"
+msgstr ""
+
+#: contents/ui/components/PopupFooter.qml:67
+msgid "Recover quotas"
+msgstr ""
+
+#: contents/ui/components/PopupFooter.qml:89
+#: contents/ui/components/PopupFooter.qml:92
+msgid "Open settings"
+msgstr "Abrir ajustes"
+
+#: contents/ui/components/PopupFooter.qml:101
+msgid "No providers enabled. Open settings to turn some on."
+msgstr "No hay proveedores habilitados. Abre Ajustes para activar algunos."
 
 # ── Sync health / freshness (plurals) ────────────────────────────────────
+#: contents/ui/components/PopupHeader.qml:49
 msgid "1 provider"
 msgid_plural "%1 providers"
 msgstr[0] "1 proveedor"
 msgstr[1] "%1 proveedores"
 
-msgid "updated just now"
-msgstr "actualizado ahora"
+#: contents/ui/components/PopupHeader.qml:54
+msgid "updating quotas…"
+msgstr ""
 
-msgid "updated %1m ago"
-msgstr "actualizado hace %1m"
-
-msgid "updated %1h ago"
-msgstr "actualizado hace %1h"
-
-msgid "updated %1d ago"
-msgstr "actualizado hace %1d"
-
-msgid "syncing…"
-msgstr "sincronizando…"
-
+#: contents/ui/components/PopupHeader.qml:56
 msgid "refresh failed"
 msgstr "falló la actualización"
 
+#: contents/ui/components/PopupHeader.qml:60
+#, fuzzy
 msgctxt "partial sync"
 msgid "1 failed"
-msgid_plural "%1 failed"
-msgstr[0] "1 fallido"
-msgstr[1] "%1 fallidos"
+msgstr "1 fallido"
 
+#: contents/ui/components/PopupHeader.qml:61
+msgid "syncing…"
+msgstr "sincronizando…"
+
+#: contents/ui/components/PopupHeader.qml:62
 msgctxt "not all providers have data"
 msgid "partial"
 msgstr "parcial"
 
-msgid "Data may be outdated"
-msgstr "Los datos pueden estar desactualizados"
+# ── Popup header / titles ────────────────────────────────────────────────
+#: contents/ui/components/PopupHeader.qml:77
+#: contents/ui/config/AppearancePreview.qml:111
+msgid "AI Usage"
+msgstr "Uso de IA"
 
-msgid "Last update failed — showing cached data"
-msgstr "La última actualización falló — mostrando datos en caché"
+#: contents/ui/components/PopupHeader.qml:87
+msgid "Refresh"
+msgstr "Actualizar"
 
-# ── Critical summary ─────────────────────────────────────────────────────
-msgid "Critical"
-msgstr "Crítico"
+#: contents/ui/components/PopupHeader.qml:99
+msgid "Refresh now"
+msgstr "Actualizar ahora"
 
-msgid "Running low"
-msgstr "Casi agotado"
+#: contents/ui/components/PopupHeader.qml:102
+msgid "Updating quotas"
+msgstr "Actualizando cuotas"
 
-msgid "This window is closest to its limit."
-msgstr "Esta ventana está más cerca de su límite."
+#: contents/ui/components/PopupHeader.qml:102
+msgid "Refresh quotas"
+msgstr "Actualizar cuotas"
 
-msgctxt "limit window — percent left"
-msgid "%1 — %2% left"
-msgstr "%1 — %2 % restante"
+#: contents/ui/components/ProviderDetail.qml:73
+msgid "Couldn't load this provider"
+msgstr ""
 
-msgid "Couldn't refresh quotas"
-msgstr "No se pudieron actualizar las cuotas"
-
-msgid "Check your connection and try again."
-msgstr "Comprueba tu conexión e inténtalo de nuevo."
-
-msgid "No provider data yet"
-msgstr "Aún no hay datos de proveedores"
-
-msgid "Enable a provider in Settings to see usage."
-msgstr "Habilita un proveedor en Ajustes para ver el uso."
-
-msgid "Configure…"
-msgstr "Configurar…"
+#: contents/ui/components/ProviderDetail.qml:75
+msgid "Not available"
+msgstr ""
 
 # ── Provider detail / limits ─────────────────────────────────────────────
+#: contents/ui/components/ProviderDetail.qml:133
 msgid "left"
 msgstr "restante"
 
-msgid "%1% left"
-msgstr "%1 % restante"
-
-msgid "%1: %2% left"
-msgstr "%1: %2 % restante"
-
+#: contents/ui/components/ProviderDetail.qml:150
 msgctxt "label under ring"
 msgid "Tightest: %1"
 msgstr "Más ajustado: %1"
 
-# ── Footer / recovery ────────────────────────────────────────────────────
-msgid "Settings…"
-msgstr "Ajustes…"
+#: contents/ui/components/ProviderSelectorButton.qml:86
+msgid "Updating"
+msgstr "Actualizando"
 
-msgid "Open settings"
-msgstr "Abrir ajustes"
+#: contents/ui/components/ProviderSelectorButton.qml:94
+msgid "%1 · Updating…"
+msgstr ""
 
-msgid "No providers enabled. Open settings to turn some on."
-msgstr "No hay proveedores habilitados. Abre Ajustes para activar algunos."
+#: contents/ui/components/ProviderSelectorButton.qml:95
+msgid "%1 · %2% left"
+msgstr ""
 
-# ── Providers config page ────────────────────────────────────────────────
-msgid "Providers"
-msgstr "Proveedores"
-
-msgid "Enable providers you use. API-key providers need a key; CLI providers need the local CLI installed and signed in. Disabled providers stay out of the panel popup."
-msgstr "Habilita los proveedores que uses. Los proveedores con API key necesitan una clave; los proveedores con CLI necesitan el CLI local instalado y con sesión iniciada. Los deshabilitados no aparecen en el panel."
-
-msgid "Credentials are stored in a config file with restrictive permissions (0600). For maximum security, use a dedicated user account and avoid sharing your home directory."
-msgstr "Las credenciales se guardan en un archivo de configuración con permisos restrictivos (0600). Para mayor seguridad, usa una cuenta de usuario dedicada y evita compartir tu directorio personal."
-
-msgid "Enable the providers you use. API-key providers need a key; CLI providers need the local CLI installed and signed in. Disabled providers are hidden from the panel."
-msgstr "Habilita los proveedores que uses. Los proveedores con API key necesitan una clave; los de CLI necesitan el CLI local instalado y con sesión iniciada. Los deshabilitados se ocultan del panel."
-
-msgid "Credentials are stored with restrictive permissions (0600)."
-msgstr "Las credenciales se guardan con permisos restrictivos (0600)."
-
-msgid "More"
-msgstr "Más"
-
-msgid "Less"
-msgstr "Menos"
-
-msgid "For maximum security, use a dedicated user account and avoid sharing your home directory. Enabling a provider applies immediately; credentials are saved only when you press Save in their editor."
-msgstr "Para mayor seguridad, usa una cuenta de usuario dedicada y evita compartir tu directorio personal. Habilitar un proveedor se aplica de inmediato; las credenciales se guardan solo al pulsar Guardar en su editor."
-
-msgid "Ready"
-msgstr "Listo"
-
-msgid "Not configured"
-msgstr "Sin configurar"
-
-msgid "Setup needed"
-msgstr "Falta configuración"
-
-msgid "Coming soon"
-msgstr "Próximamente"
-
-msgid "Error"
-msgstr "Error"
-
-msgid "Loading…"
-msgstr "Cargando…"
-
-msgid "API key"
-msgstr "API key"
-
-msgid "Local service"
-msgstr "Servicio local"
-
-msgid "Local CLI"
-msgstr "CLI local"
-
-msgid "Local"
-msgstr "Local"
-
-msgid "Edit"
-msgstr "Editar"
-
-msgid "Close"
-msgstr "Cerrar"
-
-msgid "Show or hide this provider in the panel"
-msgstr "Mostrar u ocultar este proveedor en el panel"
-
-msgid "Enable %1"
-msgstr "Habilitar %1"
-
-msgid "Save"
-msgstr "Guardar"
-
-msgid "Cancel"
-msgstr "Cancelar"
-
-msgid "Saved"
-msgstr "Guardado"
-
-msgid "Z.ai coding-plan token"
-msgstr "Token del plan de codificación de Z.ai"
-
-msgid "Key (sk-cp-…)"
-msgstr "Clave (sk-cp-…)"
-
-msgid "API key for %1"
-msgstr "API key de %1"
-
-msgid "OpenCode cookie"
-msgstr "Cookie de OpenCode"
-
-msgid "OpenCode workspace id"
-msgstr "ID de espacio de trabajo de OpenCode"
-
-msgid "Cookie header from opencode.ai (optional)"
-msgstr "Cabecera cookie de opencode.ai (opcional)"
-
-msgid "Workspace id wrk_… (optional)"
-msgstr "ID de espacio de trabajo wrk_… (opcional)"
-
-msgid "Show"
-msgstr "Mostrar"
-
-msgid "Hide"
-msgstr "Ocultar"
-
-msgid "Hide key"
-msgstr "Ocultar clave"
-
-msgid "Show key"
-msgstr "Mostrar clave"
-
-msgid "Update interval"
-msgstr "Intervalo de actualización"
-
-msgid "Every 1 minute"
-msgstr "Cada 1 minuto"
-
-msgid "Every 3 minutes"
-msgstr "Cada 3 minutos"
-
-msgid "Every 5 minutes"
-msgstr "Cada 5 minutos"
-
-msgid "Every 15 minutes"
-msgstr "Cada 15 minutos"
-
-msgid "Re-detect & refresh"
-msgstr "Redetectar y actualizar"
-
-msgid "Recheck & refresh"
-msgstr "Revisar y actualizar"
-
-# ── Appearance config ────────────────────────────────────────────────────
-msgid "Appearance"
-msgstr "Apariencia"
-
-msgid "Reset to defaults"
-msgstr "Restablecer valores predeterminados"
-
-msgid "Look"
-msgstr "Aspecto"
-
-msgid "Color source"
-msgstr "Origen del color"
-
-msgid "Brand colors (per provider)"
-msgstr "Colores de marca (por proveedor)"
-
-msgid "Color palette"
-msgstr "Paleta de colores"
-
-msgid "System theme highlight"
-msgstr "Resaltado del tema del sistema"
-
-msgid "Panel shape"
-msgstr "Forma del panel"
-
-msgid "Bar"
-msgstr "Barra"
-
-msgid "Ring"
-msgstr "Anillo"
-
-msgid "Icon (percent in tooltip)"
-msgstr "Icono (porcentaje en el tooltip)"
-
-msgid "Density"
-msgstr "Densidad"
-
-msgid "Comfortable"
-msgstr "Cómoda"
-
-msgid "Compact"
-msgstr "Compacta"
-
-msgid "Show percent"
-msgstr "Mostrar porcentaje"
-
-msgid "Show icon"
-msgstr "Mostrar icono"
-
-msgid "Show provider name"
-msgstr "Mostrar nombre del proveedor"
-
+#: contents/ui/config/AppearancePreview.qml:61
+#: contents/ui/config/ConfigAppearance.qml:448
 msgid "Preview"
 msgstr "Vista previa"
 
-msgid "Show advanced"
-msgstr "Mostrar avanzado"
+#: contents/ui/config/AppearancePreview.qml:115
+msgid "1 provider · updated just now"
+msgstr ""
 
-msgid "Hide advanced"
-msgstr "Ocultar avanzado"
+#: contents/ui/config/ConfigAppearance.qml:127
+msgid "Capsule bar"
+msgstr ""
 
-msgid "Logo contrast"
-msgstr "Contraste de los logos"
+#: contents/ui/config/ConfigAppearance.qml:128
+msgid "Circle / ring"
+msgstr ""
 
-msgid "Choose manually only if the KDE theme is detected incorrectly."
-msgstr "Elige manualmente solo si el tema de KDE se detecta incorrectamente."
+#: contents/ui/config/ConfigAppearance.qml:129
+msgid "Text only"
+msgstr ""
 
+#: contents/ui/config/ConfigAppearance.qml:130
+msgid "Minimal number"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:131
+msgid "ASCII blocks  █░"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:132
+msgid "ASCII hash  #--"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:133
+msgid "ASCII dots  ●○"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:134
+msgid "Braille  ⣿⣀"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:138
+msgid "Brand colors (per provider)"
+msgstr "Colores de marca (por proveedor)"
+
+#: contents/ui/config/ConfigAppearance.qml:139
+#: contents/ui/config/ConfigAppearance.qml:368
+msgid "Color palette"
+msgstr "Paleta de colores"
+
+#: contents/ui/config/ConfigAppearance.qml:140
+msgid "System theme highlight"
+msgstr "Resaltado del tema del sistema"
+
+#: contents/ui/config/ConfigAppearance.qml:144
+msgid "Pastel"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:145
+msgid "Neon"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:146
+msgid "Earth"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:147
+msgid "Ocean"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:148
+msgid "Sunset"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:149
+msgid "Mono"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:150
+msgid "Vibrant"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:158
+msgid "Bar"
+msgstr "Barra"
+
+#: contents/ui/config/ConfigAppearance.qml:159
+msgid "Ring"
+msgstr "Anillo"
+
+#: contents/ui/config/ConfigAppearance.qml:160
+msgid "Icon (percent in tooltip)"
+msgstr "Icono (porcentaje en el tooltip)"
+
+#: contents/ui/config/ConfigAppearance.qml:163
+msgid "Comfortable"
+msgstr "Cómoda"
+
+#: contents/ui/config/ConfigAppearance.qml:164
+msgid "Compact"
+msgstr "Compacta"
+
+#: contents/ui/config/ConfigAppearance.qml:167
 msgid "Automatic (follow KDE)"
 msgstr "Automático (seguir KDE)"
 
+#: contents/ui/config/ConfigAppearance.qml:168
 msgid "Light theme"
 msgstr "Tema claro"
 
+#: contents/ui/config/ConfigAppearance.qml:169
 msgid "Dark theme"
 msgstr "Tema oscuro"
 
+# ── Appearance config ────────────────────────────────────────────────────
+#: contents/ui/config/ConfigAppearance.qml:217
+msgid "Appearance"
+msgstr "Apariencia"
+
+#: contents/ui/config/ConfigAppearance.qml:222
+msgid "Reset to defaults"
+msgstr "Restablecer valores predeterminados"
+
+#: contents/ui/config/ConfigAppearance.qml:231
+msgid "Look"
+msgstr "Aspecto"
+
+#: contents/ui/config/ConfigAppearance.qml:233
+msgid "Color source"
+msgstr "Origen del color"
+
+#: contents/ui/config/ConfigAppearance.qml:251
+msgid "Panel shape"
+msgstr "Forma del panel"
+
+#: contents/ui/config/ConfigAppearance.qml:272
+msgid "Density"
+msgstr "Densidad"
+
+#: contents/ui/config/ConfigAppearance.qml:294
+#: contents/ui/config/ConfigAppearance.qml:502
+msgid "Show percent"
+msgstr "Mostrar porcentaje"
+
+#: contents/ui/config/ConfigAppearance.qml:299
+msgid "Show icon"
+msgstr "Mostrar icono"
+
+#: contents/ui/config/ConfigAppearance.qml:331
+msgid "Hide advanced"
+msgstr "Ocultar avanzado"
+
+#: contents/ui/config/ConfigAppearance.qml:331
+msgid "Show advanced"
+msgstr "Mostrar avanzado"
+
+#: contents/ui/config/ConfigAppearance.qml:344
+msgid "Logo contrast"
+msgstr "Contraste de los logos"
+
+#: contents/ui/config/ConfigAppearance.qml:349
+msgid "Choose manually only if the KDE theme is detected incorrectly."
+msgstr "Elige manualmente solo si el tema de KDE se detecta incorrectamente."
+
+#: contents/ui/config/ConfigAppearance.qml:377
 msgid "Select “Color palette” under Color source to edit palettes."
-msgstr "Selecciona «Paleta de colores» en Origen del color para editar las paletas."
+msgstr ""
+"Selecciona «Paleta de colores» en Origen del color para editar las paletas."
 
-# ── Panel compact states ─────────────────────────────────────────────────
-msgid "No provider"
-msgstr "Sin proveedor"
+#: contents/ui/config/ConfigAppearance.qml:404
+msgid "Pick a family, then a variant."
+msgstr ""
 
-msgid "Open Settings to enable a provider."
-msgstr "Abre Ajustes para habilitar un proveedor."
+#: contents/ui/config/ConfigAppearance.qml:405
+msgid "Select “Color palette” above to enable these options."
+msgstr ""
 
-msgid "No data"
-msgstr "Sin datos"
+#: contents/ui/config/ConfigAppearance.qml:409
+msgid "Palette family"
+msgstr ""
 
-msgid "Tightest: %1 — %2% left"
-msgstr "Más ajustado: %1 — %2 % restante"
+#: contents/ui/config/ConfigAppearance.qml:428
+msgid "Variant"
+msgstr ""
 
-msgid "Status indicator"
-msgstr "Indicador de estado"
+#: contents/ui/config/ConfigAppearance.qml:474
+msgid "All meters use your Plasma highlight color."
+msgstr ""
 
-msgid "Updating"
-msgstr "Actualizando"
+#: contents/ui/config/ConfigAppearance.qml:480
+msgid "Panel widget"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:482
+msgid "Meter style"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:497
+msgid "Show brand icon"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:507
+msgid "Show provider name"
+msgstr "Mostrar nombre del proveedor"
+
+#: contents/ui/config/ConfigAppearance.qml:513
+msgid "Adjust widget width automatically"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:520
+msgid "Widget width: automatic"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:521
+msgid "Widget width: %1 px"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:532
+msgid "Bar thickness: %1 px"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:540
+msgid "Logo size: %1 px"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:548
+msgid "Circle size: %1 px"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:558
+msgid "Popup (on click)"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:561
+msgid "Show reset countdowns"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:566
+msgid "Show header title"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:571
+msgid "Show footer buttons"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:576
+msgid "Dense spacing"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:581
+msgid "Popup width: %1 px"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:592
+msgid "Show borders"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:597
+msgid "Corner radius: %1"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:605
+msgid "ASCII meter width: %1 cells"
+msgstr ""
+
+#: contents/ui/config/ConfigAppearance.qml:615
+msgid "Reset all appearance to defaults"
+msgstr ""
+
+# ── Providers config page ────────────────────────────────────────────────
+#: contents/ui/config/Config.qml:48
+msgid "Providers"
+msgstr "Proveedores"
+
+#: contents/ui/config/Config.qml:57
+msgid ""
+"Enable the providers you use. API-key providers need a key; CLI providers "
+"need the local CLI installed and signed in. Disabled providers are hidden "
+"from the panel."
+msgstr ""
+"Habilita los proveedores que uses. Los proveedores con API key necesitan una "
+"clave; los de CLI necesitan el CLI local instalado y con sesión iniciada. "
+"Los deshabilitados se ocultan del panel."
+
+#: contents/ui/config/Config.qml:79
+msgid "Credentials are stored with restrictive permissions (0600)."
+msgstr "Las credenciales se guardan con permisos restrictivos (0600)."
+
+#: contents/ui/config/Config.qml:85
+msgid "Less"
+msgstr "Menos"
+
+#: contents/ui/config/Config.qml:85
+msgid "More"
+msgstr "Más"
+
+#: contents/ui/config/Config.qml:95
+msgid ""
+"For maximum security, use a dedicated user account and avoid sharing your "
+"home directory. Enabling a provider applies immediately; credentials are "
+"saved only when you press Save in their editor."
+msgstr ""
+"Para mayor seguridad, usa una cuenta de usuario dedicada y evita compartir "
+"tu directorio personal. Habilitar un proveedor se aplica de inmediato; las "
+"credenciales se guardan solo al pulsar Guardar en su editor."
+
+#: contents/ui/config/Config.qml:116
+msgid "Update interval"
+msgstr "Intervalo de actualización"
+
+#: contents/ui/config/Config.qml:125
+msgid "Every 1 minute"
+msgstr "Cada 1 minuto"
+
+#: contents/ui/config/Config.qml:126
+msgid "Every 3 minutes"
+msgstr "Cada 3 minutos"
+
+#: contents/ui/config/Config.qml:127
+msgid "Every 5 minutes"
+msgstr "Cada 5 minutos"
+
+#: contents/ui/config/Config.qml:128
+msgid "Every 15 minutes"
+msgstr "Cada 15 minutos"
+
+#: contents/ui/config/Config.qml:140
+msgid "Re-detect & refresh"
+msgstr "Redetectar y actualizar"
+
+#: contents/ui/config/CredentialEditor.qml:81
+msgid "Z.ai coding-plan token"
+msgstr "Token del plan de codificación de Z.ai"
+
+#: contents/ui/config/CredentialEditor.qml:82
+msgid "Key (sk-cp-…)"
+msgstr "Clave (sk-cp-…)"
+
+#: contents/ui/config/CredentialEditor.qml:83
+msgid "API key for %1"
+msgstr "API key de %1"
+
+#: contents/ui/config/CredentialEditor.qml:89
+msgid "Hide"
+msgstr "Ocultar"
+
+#: contents/ui/config/CredentialEditor.qml:89
+#: contents/ui/config/CredentialEditor.qml:117
+msgid "Show"
+msgstr "Mostrar"
+
+#: contents/ui/config/CredentialEditor.qml:91
+msgid "Hide key"
+msgstr "Ocultar clave"
+
+#: contents/ui/config/CredentialEditor.qml:91
+msgid "Show key"
+msgstr "Mostrar clave"
+
+#: contents/ui/config/CredentialEditor.qml:102
+msgid "Cookie header from opencode.ai (optional)"
+msgstr "Cabecera cookie de opencode.ai (opcional)"
+
+#: contents/ui/config/CredentialEditor.qml:103
+msgid "OpenCode cookie"
+msgstr "Cookie de OpenCode"
+
+#: contents/ui/config/CredentialEditor.qml:110
+msgid "Workspace id wrk_… (optional)"
+msgstr "ID de espacio de trabajo wrk_… (opcional)"
+
+#: contents/ui/config/CredentialEditor.qml:111
+msgid "OpenCode workspace id"
+msgstr "ID de espacio de trabajo de OpenCode"
+
+#: contents/ui/config/CredentialEditor.qml:127
+msgid "Save"
+msgstr "Guardar"
+
+#: contents/ui/config/CredentialEditor.qml:133
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: contents/ui/config/CredentialEditor.qml:140
+msgid "Saved"
+msgstr "Guardado"
+
+#: contents/ui/config/ProviderSettingsRow.qml:42
+msgid "API key"
+msgstr "API key"
+
+#: contents/ui/config/ProviderSettingsRow.qml:43
+#: contents/ui/config/ProviderSettingsRow.qml:46
+msgid "Local service"
+msgstr "Servicio local"
+
+#: contents/ui/config/ProviderSettingsRow.qml:44
+#: contents/ui/config/ProviderSettingsRow.qml:45
+msgid "Local CLI"
+msgstr "CLI local"
+
+#: contents/ui/config/ProviderSettingsRow.qml:47
+msgid "Local"
+msgstr "Local"
+
+#: contents/ui/config/ProviderSettingsRow.qml:107
+msgid "Setup needed"
+msgstr "Falta configuración"
+
+#: contents/ui/config/ProviderSettingsRow.qml:108
+msgid "Ready"
+msgstr "Listo"
+
+#: contents/ui/config/ProviderSettingsRow.qml:136
+msgid "Close"
+msgstr "Cerrar"
+
+#: contents/ui/config/ProviderSettingsRow.qml:136
+msgid "Edit"
+msgstr "Editar"
+
+#: contents/ui/config/ProviderSettingsRow.qml:148
+msgid "Show or hide this provider in the panel"
+msgstr "Mostrar u ocultar este proveedor en el panel"
+
+#: contents/ui/config/ProviderSettingsRow.qml:150
+msgid "Enable %1"
+msgstr "Habilitar %1"
+
+#: contents/ui/config/ProviderSettingsRow.qml:184
+msgid ""
+"Uses the `codex` CLI and ~/.codex/auth.json — sign in with `codex login`."
+msgstr ""
+
+#: contents/ui/config/ProviderSettingsRow.qml:186
+msgid "Uses the `claude` CLI session — sign in with the CLI."
+msgstr ""
+
+#: contents/ui/config/ProviderSettingsRow.qml:188
+msgid ""
+"Reads the local Antigravity language server when the app or `agy` is running."
+msgstr ""
+
+#: contents/ui/config/ProviderSettingsRow.qml:189
+msgid "No credentials required for this provider."
+msgstr ""
+
+#: src/antigravityprovider.cpp:54
+msgid "Antigravity probe timed out"
+msgstr "La consulta de Antigravity tardó demasiado"
+
+#: src/antigravityprovider.cpp:84
+msgid "Start Antigravity app or `agy` CLI"
+msgstr "Iniciá la app de Antigravity o el CLI `agy`"
+
+#: src/antigravityprovider.cpp:86
+msgid "`agy` detected — refresh to load quota"
+msgstr "Se detectó `agy` — actualizá para cargar la cuota"
+
+#: src/antigravityprovider.cpp:108
+msgid "ps failed"
+msgstr "ps falló"
+
+#: src/antigravityprovider.cpp:130
+msgid "Antigravity / agy not running"
+msgstr "Antigravity / agy no está corriendo"
+
+#: src/antigravityprovider.cpp:175
+msgid "lsof not found — install it to probe agy ports securely"
+msgstr "No se encontró lsof — instalalo para escanear los puertos de agy de forma segura"
+
+#: src/antigravityprovider.cpp:187
+msgid "No listening ports for agy"
+msgstr "agy no tiene puertos a la escucha"
+
+#: src/antigravityprovider.cpp:219
+msgid "No Antigravity port answered with quota"
+msgstr "Ningún puerto de Antigravity respondió con cuota"
+
+#: src/antigravityprovider.cpp:342
+msgid "Antigravity probe aborted (stuck after suspend)"
+msgstr "Consulta de Antigravity cancelada (trabada tras suspensión)"
+
+#: src/claudeprovider.cpp:18
+msgid "Claude CLI timed out"
+msgstr "El CLI de Claude tardó demasiado"
+
+#: src/claudeprovider.cpp:32
+msgid "Install Claude Code CLI to enable"
+msgstr "Instalá el CLI de Claude Code para activarlo"
+
+#: src/claudeprovider.cpp:34
+msgid "CLI found — will probe /status"
+msgstr "CLI encontrado — se consultará /status"
+
+#: src/claudeprovider.cpp:63
+msgid "Could not open PTY for claude"
+msgstr "No se pudo abrir un PTY para claude"
+
+#: src/claudeprovider.cpp:74
+msgid "Claude output exceeded buffer limit"
+msgstr "La salida de claude superó el límite del búfer"
+
+#: src/claudeprovider.cpp:103
+msgid "Claude output did not match expected format"
+msgstr "La salida de claude no coincide con el formato esperado"
+
+#: src/claudeprovider.cpp:131
+msgid "Claude exited before usage data"
+msgstr "Claude cerró antes de entregar datos de uso"
+
+#: src/claudeprovider.cpp:201
+msgid "Claude CLI probe aborted (stuck after suspend)"
+msgstr "Consulta del CLI de Claude cancelada (trabada tras suspensión)"
+
+#: src/codexprovider.cpp:45
+msgid "Install Codex CLI to enable"
+msgstr "Instalá el CLI de Codex para activarlo"
+
+#: src/codexprovider.cpp:54
+msgid "CLI found — sign in with `codex` if needed"
+msgstr "CLI encontrado — iniciá sesión con `codex` si hace falta"
+
+#: src/codexprovider.cpp:177
+msgid "No rate limits in response"
+msgstr "Sin límites de uso en la respuesta"
+
+#: src/codexprovider.cpp:218
+msgid "Codex CLI exited early — try `codex login`"
+msgstr "El CLI de Codex cerró antes de tiempo — probá `codex login`"
+
+#: src/codexprovider.cpp:236
+msgid "Failed to start codex CLI"
+msgstr "No se pudo iniciar el CLI de codex"
+
+#: src/codexprovider.cpp:251
+msgid "Codex CLI timed out while loading usage"
+msgstr "El CLI de Codex tardó demasiado al cargar el uso"
+
+#: src/httpprovider.cpp:29 src/minimaxprovider.cpp:23 src/zaiprovider.cpp:23
+msgid "Add API key in Settings"
+msgstr "Agregá la API key en Configuración"
+
+#: src/httpprovider.cpp:106
+msgid "Error fetching usage"
+msgstr ""
+
+#: src/httpprovider.cpp:120
+msgid "Request aborted (stuck after suspend)"
+msgstr ""
+
+#: src/opencodeprovider.cpp:41
+msgid "OpenCode request timed out"
+msgstr "La petición de OpenCode tardó demasiado"
+
+#: src/opencodeprovider.cpp:63
+msgid "Add cookie or workspace ID in Settings"
+msgstr "Agregá una cookie o workspace ID en Configuración"
+
+#: src/opencodeprovider.cpp:65
+msgid "Configured"
+msgstr "Configurado"
+
+#: src/opencodeprovider.cpp:67
+msgid "Local opencode.db found"
+msgstr "Se encontró opencode.db local"
+
+#: src/opencodeprovider.cpp:114
+msgid "Web failed — set workspace ID manually"
+msgstr "Falló la web — configurá el workspace ID a mano"
+
+#: src/opencodeprovider.cpp:126
+msgid "Could not parse workspace id — set it in Settings"
+msgstr ""
+
+#: src/opencodeprovider.cpp:138
+msgid "Local DB found — add web cookie for live quota"
+msgstr "DB local encontrada — agregá una cookie web para cuota en vivo"
+
+#: src/opencodeprovider.cpp:145
+msgid "No OpenCode credentials"
+msgstr "Sin credenciales de OpenCode"
+
+#: src/opencodeprovider.cpp:178
+msgid "Could not parse OpenCode usage — cookie may be stale"
+msgstr ""
+
+#: src/opencodeprovider.cpp:202
+msgid "OpenCode request aborted (stuck after suspend)"
+msgstr "Petición de OpenCode cancelada (trabada tras suspensión)"
+
+#~ msgid "Refresh all providers"
+#~ msgstr "Actualizar todos los proveedores"
+
+# ── Critical summary ─────────────────────────────────────────────────────
+#~ msgid "Critical"
+#~ msgstr "Crítico"
+
+#~ msgid "Running low"
+#~ msgstr "Casi agotado"
+
+#~ msgid "This window is closest to its limit."
+#~ msgstr "Esta ventana está más cerca de su límite."
+
+#~ msgctxt "limit window — percent left"
+#~ msgid "%1 — %2% left"
+#~ msgstr "%1 — %2 % restante"
+
+# ── Footer / recovery ────────────────────────────────────────────────────
+#~ msgid "Settings…"
+#~ msgstr "Ajustes…"
+
+#~ msgid ""
+#~ "Enable providers you use. API-key providers need a key; CLI providers "
+#~ "need the local CLI installed and signed in. Disabled providers stay out "
+#~ "of the panel popup."
+#~ msgstr ""
+#~ "Habilita los proveedores que uses. Los proveedores con API key necesitan "
+#~ "una clave; los proveedores con CLI necesitan el CLI local instalado y con "
+#~ "sesión iniciada. Los deshabilitados no aparecen en el panel."
+
+#~ msgid ""
+#~ "Credentials are stored in a config file with restrictive permissions "
+#~ "(0600). For maximum security, use a dedicated user account and avoid "
+#~ "sharing your home directory."
+#~ msgstr ""
+#~ "Las credenciales se guardan en un archivo de configuración con permisos "
+#~ "restrictivos (0600). Para mayor seguridad, usa una cuenta de usuario "
+#~ "dedicada y evita compartir tu directorio personal."
+
+#~ msgid "Not configured"
+#~ msgstr "Sin configurar"
+
+#~ msgid "Coming soon"
+#~ msgstr "Próximamente"
+
+#~ msgid "Error"
+#~ msgstr "Error"
+
+#~ msgid "Loading…"
+#~ msgstr "Cargando…"
+
+#~ msgid "Recheck & refresh"
+#~ msgstr "Revisar y actualizar"

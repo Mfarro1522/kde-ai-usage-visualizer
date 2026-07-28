@@ -1,5 +1,6 @@
 #include "httpprovider.h"
 
+#include <QCoreApplication>
 #include <QNetworkRequest>
 #include <QNetworkProxy>
 #include <QSettings>
@@ -25,7 +26,7 @@ void HttpProvider::refresh() {
     const QString key = apiKey();
     if (key.isEmpty()) {
         qWarning() << name() << ": no API key configured, skipping";
-        setStatusMessage(QStringLiteral("Add API key in Settings"));
+        setStatusMessage(tr("Add API key in Settings"));
         setState(ProviderState::Unavailable);
         return;
     }
@@ -102,7 +103,7 @@ void HttpProvider::onTimeout() {
 }
 
 void HttpProvider::fail() {
-    setStatusMessage(QStringLiteral("Error fetching usage"));
+    setStatusMessage(tr("Error fetching usage"));
     setState(ProviderState::Error);
     m_fetching = false;
 }
@@ -116,6 +117,6 @@ void HttpProvider::forceAbort() {
         m_reply = nullptr;
     }
     m_fetching = false;
-    setStatusMessage(QStringLiteral("Request aborted (stuck after suspend)"));
+    setStatusMessage(tr("Request aborted (stuck after suspend)"));
     setState(ProviderState::Error);
 }

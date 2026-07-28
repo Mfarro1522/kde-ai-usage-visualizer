@@ -4,6 +4,7 @@
 
 #include "securesettings.h"
 
+#include <QCoreApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -37,7 +38,7 @@ OpenCodeProvider::OpenCodeProvider(QObject *parent)
             m_activeReply->deleteLater();
             m_activeReply = nullptr;
         }
-        fail(QStringLiteral("OpenCode request timed out"));
+        fail(tr("OpenCode request timed out"));
     });
 
     recheckAvailability();
@@ -59,11 +60,11 @@ void OpenCodeProvider::recheckAvailability() {
     setAvailable(hasCookie || hasWs || hasDb);
     if (!isAvailable()) {
         setState(ProviderState::Unavailable);
-        setStatusMessage(QStringLiteral("Add cookie or workspace ID in Settings"));
+        setStatusMessage(tr("Add cookie or workspace ID in Settings"));
     } else if (hasCookie || hasWs) {
-        setStatusMessage(QStringLiteral("Configured"));
+        setStatusMessage(tr("Configured"));
     } else {
-        setStatusMessage(QStringLiteral("Local opencode.db found"));
+        setStatusMessage(tr("Local opencode.db found"));
     }
 }
 
@@ -110,7 +111,7 @@ void OpenCodeProvider::refresh() {
                 // try local
                 const QString db = QDir::homePath() + QStringLiteral("/.local/share/opencode/opencode.db");
                 if (fileExists(db)) {
-                    setStatusMessage(QStringLiteral("Web failed — set workspace ID manually"));
+                    setStatusMessage(tr("Web failed — set workspace ID manually"));
                     setState(ProviderState::Error);
                 } else {
                     fail(QStringLiteral("OpenCode web request failed (error %1)").arg(int(reply->error())));
@@ -122,7 +123,7 @@ void OpenCodeProvider::refresh() {
             static QRegularExpression wrkRx(QStringLiteral(R"(wrk_[A-Za-z0-9]+)"));
             auto m = wrkRx.match(QString::fromUtf8(body));
             if (!m.hasMatch()) {
-                fail(QStringLiteral("Could not parse workspace id — set it in Settings"));
+                fail(tr("Could not parse workspace id — set it in Settings"));
                 return;
             }
             fetchSubscription(m.captured(0));
@@ -134,14 +135,14 @@ void OpenCodeProvider::refresh() {
     const QString dbPath = QDir::homePath() + QStringLiteral("/.local/share/opencode/opencode.db");
     if (fileExists(dbPath)) {
         // Without known schema we surface a soft status rather than fake numbers
-        setStatusMessage(QStringLiteral("Local DB found — add web cookie for live quota"));
+        setStatusMessage(tr("Local DB found — add web cookie for live quota"));
         setState(ProviderState::Unavailable);
         m_timeout.stop();
         m_fetching = false;
         return;
     }
 
-    fail(QStringLiteral("No OpenCode credentials"));
+    fail(tr("No OpenCode credentials"));
 }
 
 void OpenCodeProvider::fetchSubscription(const QString &workspaceId) {
@@ -174,7 +175,7 @@ void OpenCodeProvider::fetchSubscription(const QString &workspaceId) {
 
         const UsageSnapshot snap = QuoParsers::parseOpenCodeSubscription(text);
         if (snap.limits.isEmpty()) {
-            fail(QStringLiteral("Could not parse OpenCode usage — cookie may be stale"));
+            fail(tr("Could not parse OpenCode usage — cookie may be stale"));
             return;
         }
         setSnapshot(snap);
@@ -198,6 +199,6 @@ void OpenCodeProvider::forceAbort() {
         m_activeReply = nullptr;
     }
     m_fetching = false;
-    setStatusMessage(QStringLiteral("OpenCode request aborted (stuck after suspend)"));
+    setStatusMessage(tr("OpenCode request aborted (stuck after suspend)"));
     setState(ProviderState::Error);
 }

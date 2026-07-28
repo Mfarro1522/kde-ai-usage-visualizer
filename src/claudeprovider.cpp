@@ -1,6 +1,7 @@
 #include "claudeprovider.h"
 #include "util.h"
 
+#include <QCoreApplication>
 #include <QRegularExpression>
 #include <QDebug>
 #include <QDate>
@@ -14,7 +15,7 @@ ClaudeProvider::ClaudeProvider(QObject *parent)
     connect(&m_debounce, &QTimer::timeout, this, &ClaudeProvider::sendStatus);
     m_timeout.setSingleShot(true);
     connect(&m_timeout, &QTimer::timeout, this, [this]() {
-        fail(QStringLiteral("Claude CLI timed out"));
+        fail(tr("Claude CLI timed out"));
     });
     recheckAvailability();
 }
@@ -28,9 +29,9 @@ void ClaudeProvider::recheckAvailability() {
     setAvailable(!bin.isEmpty());
     if (bin.isEmpty()) {
         setState(ProviderState::Unavailable);
-        setStatusMessage(QStringLiteral("Install Claude Code CLI to enable"));
+        setStatusMessage(tr("Install Claude Code CLI to enable"));
     } else {
-        setStatusMessage(QStringLiteral("CLI found — will probe /status"));
+        setStatusMessage(tr("CLI found — will probe /status"));
     }
 }
 
@@ -59,7 +60,7 @@ void ClaudeProvider::refresh() {
     connect(m_session, &PtySession::processExited, this, &ClaudeProvider::onProcessExited);
 
     if (!m_session->start(bin, {})) {
-        fail(QStringLiteral("Could not open PTY for claude"));
+        fail(tr("Could not open PTY for claude"));
     }
 }
 
@@ -70,7 +71,7 @@ void ClaudeProvider::onPtyData(const QByteArray &data) {
     // Guard: if buffer grows unbounded, abort (prevents memory exhaustion
     // if the TUI never reaches the expected state).
     if (m_buffer.size() > 512 * 1024) {
-        fail(QStringLiteral("Claude output exceeded buffer limit"));
+        fail(tr("Claude output exceeded buffer limit"));
         return;
     }
 
@@ -99,7 +100,7 @@ void ClaudeProvider::onPtyData(const QByteArray &data) {
         m_parseAttempts++;
         // Guard: too many parse attempts without success → abort
         if (m_parseAttempts > 20) {
-            fail(QStringLiteral("Claude output did not match expected format"));
+            fail(tr("Claude output did not match expected format"));
             return;
         }
         parseOutput(m_buffer);
@@ -127,7 +128,7 @@ void ClaudeProvider::onProcessExited(int) {
     m_debounce.stop();
     m_timeout.stop();
     if (m_fetching && state() == ProviderState::Loading)
-        fail(QStringLiteral("Claude exited before usage data"));
+        fail(tr("Claude exited before usage data"));
     cleanup();
     m_fetching = false;
 }
@@ -197,5 +198,5 @@ void ClaudeProvider::fail(const QString &msg) {
 
 void ClaudeProvider::forceAbort() {
     Provider::forceAbort();
-    fail(QStringLiteral("Claude CLI probe aborted (stuck after suspend)"));
+    fail(tr("Claude CLI probe aborted (stuck after suspend)"));
 }

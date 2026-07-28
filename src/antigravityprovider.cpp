@@ -2,6 +2,7 @@
 #include "util.h"
 #include "quoparsers.h"
 
+#include <QCoreApplication>
 #include <QProcess>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -50,7 +51,7 @@ AntigravityProvider::AntigravityProvider(QObject *parent)
             m_activeReply->deleteLater();
             m_activeReply = nullptr;
         }
-        fail(QStringLiteral("Antigravity probe timed out"));
+        fail(tr("Antigravity probe timed out"));
     });
 
     recheckAvailability();
@@ -80,9 +81,9 @@ void AntigravityProvider::recheckAvailability() {
         setAvailable(found);
         if (!found) {
             setState(ProviderState::Unavailable);
-            setStatusMessage(QStringLiteral("Start Antigravity app or `agy` CLI"));
+            setStatusMessage(tr("Start Antigravity app or `agy` CLI"));
         } else if (state() == ProviderState::Unavailable) {
-            setStatusMessage(QStringLiteral("`agy` detected — refresh to load quota"));
+            setStatusMessage(tr("`agy` detected — refresh to load quota"));
         }
     });
     m_availProbe->start(QStringLiteral("ps"),
@@ -104,7 +105,7 @@ void AntigravityProvider::detectProcess() {
             this, [this, process](int, QProcess::ExitStatus status) {
         process->deleteLater();
         if (status != QProcess::NormalExit) {
-            fail(QStringLiteral("ps failed"));
+            fail(tr("ps failed"));
             return;
         }
         const QString output = QString::fromUtf8(process->readAllStandardOutput());
@@ -126,7 +127,7 @@ void AntigravityProvider::detectProcess() {
                 agyOnly = info;
         }
         if (!found) {
-            fail(QStringLiteral("Antigravity / agy not running"));
+            fail(tr("Antigravity / agy not running"));
             setState(ProviderState::Unavailable);
             return;
         }
@@ -171,7 +172,7 @@ void AntigravityProvider::findPorts(const ProcessInfo &info) {
             probePorts({info.extensionPort}, info);
             return;
         }
-        fail(QStringLiteral("lsof not found — install it to probe agy ports securely"));
+        fail(tr("lsof not found — install it to probe agy ports securely"));
         return;
     }
 
@@ -183,7 +184,7 @@ void AntigravityProvider::findPorts(const ProcessInfo &info) {
         if (ports.isEmpty() && info.extensionPort > 0)
             ports << info.extensionPort;
         if (ports.isEmpty()) {
-            fail(QStringLiteral("No listening ports for agy"));
+            fail(tr("No listening ports for agy"));
             return;
         }
         probePorts(ports, info);
@@ -215,7 +216,7 @@ void AntigravityProvider::probePorts(const QList<int> &ports, const ProcessInfo 
 
 void AntigravityProvider::tryPorts(const QList<int> &ports, int index, const QString &token) {
     if (index >= ports.size()) {
-        fail(QStringLiteral("No Antigravity port answered with quota"));
+        fail(tr("No Antigravity port answered with quota"));
         return;
     }
     fetchQuota(ports.at(index), token, ports, index);
@@ -338,6 +339,6 @@ void AntigravityProvider::forceAbort() {
         m_activeReply = nullptr;
     }
     m_fetching = false;
-    setStatusMessage(QStringLiteral("Antigravity probe aborted (stuck after suspend)"));
+    setStatusMessage(tr("Antigravity probe aborted (stuck after suspend)"));
     setState(ProviderState::Error);
 }
