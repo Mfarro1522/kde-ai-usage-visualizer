@@ -233,15 +233,7 @@ Item {
             font.family: "monospace"
             font.pixelSize: Kirigami.Theme.smallFont.pixelSize
             color: root.brandFg
-            text: {
-                if (root.pctValue < 0) return "[—]"
-                var cells = root.asciiCells
-                var f = Math.round(cells * root.pctValue / 100)
-                var s = "["
-                for (var i = 0; i < cells; ++i) s += (i < f) ? "█" : "░"
-                s += "]"
-                return s
-            }
+            text: Model.asciiMeter(root.meterStyle, root.asciiCells, root.pctValue)
         }
     }
 

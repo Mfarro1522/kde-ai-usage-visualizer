@@ -79,6 +79,7 @@ private slots:
     void testAgeParts();
     void testRoundedPercent_clamps();
     void testCanvasColor_serializesQmlChannels();
+    void testAsciiMeter_styles();
 };
 
 void UiModelTest::testValidLimits_filtersZeroTotal()
@@ -325,6 +326,32 @@ void UiModelTest::testCanvasColor_serializesQmlChannels()
         QStringLiteral("({r:0.1,g:0.2,b:0.3,a:0.15})"));
     QCOMPARE(g.property("canvasColor").call({translucent}).toString(),
              QStringLiteral("rgba(26,51,77,0.15)"));
+}
+
+void UiModelTest::testAsciiMeter_styles()
+{
+    QJSEngine eng;
+    QJSValue g = loadModel(eng);
+    QJSValue fn = g.property("asciiMeter");
+    QVERIFY(fn.isCallable());
+
+    // hash / dots / braille honour their glyphs instead of always drawing blocks.
+    QCOMPARE(fn.call({QStringLiteral("hash"), 4, 50.0}).toString(),
+             QStringLiteral("[##--]"));
+    QCOMPARE(fn.call({QStringLiteral("dots"), 4, 75.0}).toString(),
+             QString::fromUtf8("[●●●○]"));
+    QCOMPARE(fn.call({QStringLiteral("braille"), 2, 100.0}).toString(),
+             QString::fromUtf8("[⣿⣿]"));
+
+    // blocks + the legacy "ascii" alias both draw the original glyph set.
+    QCOMPARE(fn.call({QStringLiteral("blocks"), 4, 50.0}).toString(),
+             QString::fromUtf8("[██░░]"));
+    QCOMPARE(fn.call({QStringLiteral("ascii"), 4, 50.0}).toString(),
+             QString::fromUtf8("[██░░]"));
+
+    // No-data placeholder (pct < 0), regardless of style.
+    QCOMPARE(fn.call({QStringLiteral("hash"), 4, -1.0}).toString(),
+             QString::fromUtf8("[—]"));
 }
 
 QTEST_GUILESS_MAIN(UiModelTest)

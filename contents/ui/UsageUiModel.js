@@ -308,3 +308,21 @@ function brandReadable(brand, background) {
 function brandForeground(brand, background) {
     return brandReadable(brand, background) ? brand : null
 }
+
+// ASCII-family meter. styles: blocks|ascii (█░), hash (#-), dots (●○),
+// braille (⣿⣀). pct < 0 renders a no-data placeholder. `cells` is the total
+// width; `remainingPercent` is the remaining fraction (0..100). ARQ-07: the
+// config used to offer hash/dots/braille as choices but the renderer always
+// drew blocks — this honours the chosen style.
+function asciiMeter(style, cells, remainingPercent) {
+    if (remainingPercent === null || remainingPercent === undefined
+        || isNaN(remainingPercent) || remainingPercent < 0)
+        return "[—]"
+    var n = Math.max(1, Math.round(cells || 8))
+    var f = Math.round(n * Math.max(0, Math.min(100, remainingPercent)) / 100)
+    var glyphs = { hash: ["#", "-"], dots: ["●", "○"], braille: ["⣿", "⣀"] }
+    var g = glyphs[style] || ["█", "░"]
+    var s = "["
+    for (var i = 0; i < n; ++i) s += (i < f) ? g[0] : g[1]
+    return s + "]"
+}
