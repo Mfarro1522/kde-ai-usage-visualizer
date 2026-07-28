@@ -53,6 +53,14 @@ QString Provider::brandIconDarkPath() const {
 }
 
 QString Provider::brandIconPathForTheme(const QString &theme) const {
+    // Icon paths are resolved by probing the FS (~96 stat calls worst case);
+    // QML queries this per repaint. Cache hits only — a package installed
+    // after startup still appears on first successful resolve.
+    const QString cacheKey = m_name + QLatin1Char('|') + theme;
+    const auto it = m_iconCache.constFind(cacheKey);
+    if (it != m_iconCache.constEnd())
+        return it.value();
+
     // Icon filenames drop spaces entirely (no underscore): "Claude Code" →
     // "claudecode", NOT "claude_code". This deliberately differs from
     // slugForProvider() which is used for settings keys / cache paths.
@@ -104,7 +112,10 @@ QString Provider::brandIconPathForTheme(const QString &theme) const {
         if (!d.exists()) continue;
         for (const QString &c : candidates) {
             QString p = d.absoluteFilePath(c);
-            if (QFile::exists(p)) return p;
+            if (QFile::exists(p)) {
+                m_iconCache.insert(cacheKey, p);
+                return p;
+            }
         }
     }
     return {};

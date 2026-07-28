@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QColor>
 #include <QList>
+#include <QHash>
 
 enum class ProviderState {
     Loading = 0,
@@ -143,4 +144,9 @@ private:
     QString m_statusMessage;
     /// Wall-clock at the last Loading transition (see refreshStartedAtMs()).
     qint64 m_refreshStartedAtMs = 0;
+    /// Resolved brand-icon paths (cache hits only). QML queries
+    /// brandIconPathForTheme() per repaint and the resolution probes up to ~96
+    /// paths on the FS; caching the successful hits keeps that off the hot path.
+    /// A package installed after startup still resolves on first success.
+    mutable QHash<QString, QString> m_iconCache;
 };
