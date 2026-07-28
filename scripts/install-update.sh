@@ -53,6 +53,17 @@ else
   fi
 fi
 
+# One-time migration: pre-0.2 releases stored API keys in the plasmoid kcfg
+# (plasma-appletsrc, mode 0644, plaintext). Strip them so a future cfg_ alias
+# can't re-expose them, keeping a one-off backup at 0600 just in case.
+APPLET_SRC="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+if [[ -f "$APPLET_SRC" ]] && grep -qE '^(zai_api_key|minimax_api_key)=' "$APPLET_SRC"; then
+  echo "==> Stripping legacy plaintext API keys from appletsrc (backup kept)"
+  [[ -f "$APPLET_SRC.bak-aiusage" ]] || cp "$APPLET_SRC" "$APPLET_SRC.bak-aiusage"
+  chmod 600 "$APPLET_SRC.bak-aiusage"
+  sed -i -E '/^(zai_api_key|minimax_api_key)=/d' "$APPLET_SRC"
+fi
+
 echo "==> Install ($MODE)"
 # install-update owns the final restart below. Avoid bouncing the whole Plasma
 # shell twice when install.sh is invoked as this script's build/install phase.

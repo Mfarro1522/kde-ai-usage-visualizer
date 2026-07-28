@@ -150,6 +150,7 @@ Esto es importante: el widget habla **directo** con cada proveedor de IA. No hay
 ### Cosas a tener en cuenta
 
 - Las credenciales se guardan en un archivo con permisos `0600` (solo vos), **todavía no en KWallet**. Si KWallet es un requisito duro para vos, esperá a la versión correspondiente del roadmap.
+- **Migración desde versiones pre-0.2:** esas versiones guardaban las API keys dentro de la configuración del plasmoid en `plasma-appletsrc` (texto plano). Al actualizar, el script de instalación las elimina de ahí y deja una copia de respaldo (`plasma-appletsrc.bak-aiusage`, permisos `0600`) por si la necesitás. Las keys ahora viven solo en `~/.config/aiusage/plasmoid.conf`.
 - El token CSRF de Antigravity queda visible para otros usuarios locales a través de `ps`. **No uses Antigravity en una máquina multi-usuario** a menos que el sistema tenga `hidepid=2` en `/proc`.
 - Para borrar todo lo guardado:
   ```bash
