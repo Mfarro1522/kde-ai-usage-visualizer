@@ -20,6 +20,9 @@ QQC2.AbstractButton {
     property var provider: null
     property color brand: Kirigami.Theme.highlightColor
     property bool selected: false
+    property string logoTheme: "auto"
+    readonly property string logoSource: Model.providerLogo(
+        provider, logoTheme, Kirigami.Theme.backgroundColor)
 
     // ── Derived ─────────────────────────────────────────────────────────
     readonly property string health: Model.providerHealth(provider, Date.now())
@@ -58,13 +61,13 @@ QQC2.AbstractButton {
 
             Kirigami.Icon {
                 anchors.fill: parent
-                visible: btn.provider && btn.provider.brandIconPath && btn.provider.brandIconPath.length > 0
-                source: btn.provider ? btn.provider.brandIconPath : ""
+                visible: btn.logoSource.length > 0
+                source: btn.logoSource
             }
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                visible: !(btn.provider && btn.provider.brandIconPath && btn.provider.brandIconPath.length > 0)
+                visible: btn.logoSource.length === 0
                 color: btn.brand
                 PlasmaComponents.Label {
                     anchors.centerIn: parent

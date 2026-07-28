@@ -20,6 +20,36 @@ var STATE_ACTIVE = 1
 var STATE_ERROR = 2
 var STATE_UNAVAILABLE = 3
 
+// Decide which contrast variant of a provider logo belongs on the current
+// Kirigami background. "light" and "dark" describe the desktop theme, not
+// the ink colour of the asset. A manual preference bypasses detection.
+function effectiveLogoTheme(preference, background) {
+    var requested = (preference || "auto").toLowerCase()
+    if (requested === "light" || requested === "dark")
+        return requested
+    if (!background)
+        return "dark"
+
+    function linear(c) {
+        return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+    }
+    var luminance = 0.2126 * linear(background.r)
+                  + 0.7152 * linear(background.g)
+                  + 0.0722 * linear(background.b)
+    return luminance >= 0.45 ? "light" : "dark"
+}
+
+function providerLogo(provider, preference, background) {
+    if (!provider)
+        return ""
+    var theme = effectiveLogoTheme(preference, background)
+    if (theme === "light")
+        return provider.brandIconLightPath || provider.brandIconDarkPath
+               || provider.brandIconPath || ""
+    return provider.brandIconDarkPath || provider.brandIconPath
+           || provider.brandIconLightPath || ""
+}
+
 // A limit is only meaningful when it has a positive total. The C++ percent()
 // returns 0 for total<=0 which would masquerade as "100% left" — so callers
 // must filter through validLimits() before comparing remainingPercent.

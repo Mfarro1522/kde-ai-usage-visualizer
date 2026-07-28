@@ -44,6 +44,7 @@ Item {
     property int circleSize: 18
     property int asciiCells: 8
     property bool refreshing: false          // hint: a cycle is in progress
+    property string logoTheme: "auto"         // auto | light | dark
 
     // ── Signals ─────────────────────────────────────────────────────────
     // The indicator is a pure presenter; clicks bubble up so the embedding
@@ -98,6 +99,8 @@ Item {
         // Provider identity icon. In tight mode this is the ONLY visible
         // element, so it doubles as the state indicator via its badge.
         Kirigami.Icon {
+            readonly property string logoSource: Model.providerLogo(
+                root.provider, root.logoTheme, Kirigami.Theme.backgroundColor)
             visible: root.showIcon
             // The provider logo has its own configurable size. Keep it inside
             // the panel's height on vertical/narrow panels, but do not tie it
@@ -107,8 +110,8 @@ Item {
                 : Math.max(12, root.iconSize)
             Layout.preferredHeight: width
             Layout.alignment: Qt.AlignVCenter
-            source: (root.provider && root.provider.brandIconPath && root.provider.brandIconPath.length > 0)
-                    ? root.provider.brandIconPath
+            source: logoSource.length > 0
+                    ? logoSource
                     : "preferences-system-network"
             isMask: false
         }

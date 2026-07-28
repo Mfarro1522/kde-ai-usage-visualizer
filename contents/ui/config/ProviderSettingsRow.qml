@@ -27,6 +27,9 @@ ColumnLayout {
     readonly property string authMethod: _resolveAuthMethod()
     readonly property color brand: provider ? provider.accentColor : Kirigami.Theme.highlightColor
     readonly property string health: Model.providerHealth(provider, Date.now())
+    property string logoTheme: "auto"
+    readonly property string logoSource: Model.providerLogo(
+        provider, logoTheme, Kirigami.Theme.backgroundColor)
 
     function _resolveCredType() {
         if (!provider) return "none"
@@ -69,13 +72,13 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignVCenter
                 Kirigami.Icon {
                     anchors.fill: parent
-                    visible: root.provider && root.provider.brandIconPath && root.provider.brandIconPath.length > 0
-                    source: root.provider ? root.provider.brandIconPath : ""
+                    visible: root.logoSource.length > 0
+                    source: root.logoSource
                 }
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    visible: !(root.provider && root.provider.brandIconPath && root.provider.brandIconPath.length > 0)
+                    visible: root.logoSource.length === 0
                     color: root.brand
                     PlasmaComponents.Label {
                         anchors.centerIn: parent

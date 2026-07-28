@@ -44,6 +44,12 @@ The brand icons shipped in `resources/` — namely:
 - `codex-color-dark.png`      — OpenAI / Codex
 - `antigravity-color-dark.png`— Google / Antigravity
 - `opencode-dark.svg`         — OpenCode
+- `zai-light.png`             — Z.ai / Zhipu (GLM), light-theme variant
+- `minimax-light.svg`         — MiniMax, light-theme variant
+- `claudecode-color-light.png`— Anthropic / Claude, light-theme variant
+- `codex-color-light.png`     — OpenAI / Codex, light-theme variant
+- `antigravity-color-light.png`— Google / Antigravity, light-theme variant
+- `opencode-light.png`        — OpenCode, light-theme variant
 
 are **trademarks of their respective owners**. They are used here solely
 for the purpose of identifying the corresponding AI provider in the UI

@@ -322,6 +322,21 @@ msgstr "Mostrar avanzado"
 msgid "Hide advanced"
 msgstr "Ocultar avanzado"
 
+msgid "Logo contrast"
+msgstr "Contraste de los logos"
+
+msgid "Choose manually only if the KDE theme is detected incorrectly."
+msgstr "Elige manualmente solo si el tema de KDE se detecta incorrectamente."
+
+msgid "Automatic (follow KDE)"
+msgstr "Automático (seguir KDE)"
+
+msgid "Light theme"
+msgstr "Tema claro"
+
+msgid "Dark theme"
+msgstr "Tema oscuro"
+
 msgid "Select “Color palette” under Color source to edit palettes."
 msgstr "Selecciona «Paleta de colores» en Origen del color para editar las paletas."
 

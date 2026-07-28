@@ -38,6 +38,18 @@ QString Provider::displayName() const {
 }
 
 QString Provider::brandIconPath() const {
+    return brandIconDarkPath();
+}
+
+QString Provider::brandIconLightPath() const {
+    return brandIconPathForTheme(QStringLiteral("light"));
+}
+
+QString Provider::brandIconDarkPath() const {
+    return brandIconPathForTheme(QStringLiteral("dark"));
+}
+
+QString Provider::brandIconPathForTheme(const QString &theme) const {
     QString slug = m_name.toLower();
     slug.replace(QLatin1Char('.'), QLatin1String());
     slug.replace(QLatin1Char(' '), QLatin1String());
@@ -53,14 +65,19 @@ QString Provider::brandIconPath() const {
 
     QStringList candidates;
     for (const QString &s : slugs) {
-        candidates << QStringLiteral("%1-dark.svg").arg(s)
-                   << QStringLiteral("%1-dark.png").arg(s)
-                   << QStringLiteral("%1-color-dark.svg").arg(s)
-                   << QStringLiteral("%1-color-dark.png").arg(s)
-                   << QStringLiteral("%1-color.svg").arg(s)
-                   << QStringLiteral("%1-color.png").arg(s)
-                   << QStringLiteral("%1.svg").arg(s)
-                   << QStringLiteral("%1.png").arg(s);
+        candidates << QStringLiteral("%1-%2.svg").arg(s, theme)
+                   << QStringLiteral("%1-%2.png").arg(s, theme)
+                   << QStringLiteral("%1-color-%2.svg").arg(s, theme)
+                   << QStringLiteral("%1-color-%2.png").arg(s, theme);
+        // Generic assets are a safe final fallback for the historical/dark
+        // property. A missing light variant should stay missing so QML can
+        // deliberately fall back to the known dark path.
+        if (theme == QLatin1String("dark")) {
+            candidates << QStringLiteral("%1-color.svg").arg(s)
+                       << QStringLiteral("%1-color.png").arg(s)
+                       << QStringLiteral("%1.svg").arg(s)
+                       << QStringLiteral("%1.png").arg(s);
+        }
     }
 
     QStringList roots;

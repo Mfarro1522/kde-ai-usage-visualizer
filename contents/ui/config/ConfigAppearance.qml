@@ -33,6 +33,7 @@ Item {
     property string cfg_color_mode
     property string cfg_palette_family
     property int cfg_palette_variant
+    property string cfg_logo_theme
 
     // Phase 7 keys (PLAN §10)
     property string cfg_ui_density
@@ -143,6 +144,7 @@ Item {
         cfg_color_mode = "brand"
         cfg_palette_family = "pastel"
         cfg_palette_variant = 0
+        cfg_logo_theme = "auto"
         cfg_ui_density = "comfortable"
         cfg_appearance_preset_version = 2
 
@@ -193,6 +195,11 @@ Item {
     readonly property var densityModel: [
         { text: i18n("Comfortable"), value: "comfortable" },
         { text: i18n("Compact"), value: "compact" }
+    ]
+    readonly property var logoThemeModel: [
+        { text: i18n("Automatic (follow KDE)"), value: "auto" },
+        { text: i18n("Light theme"), value: "light" },
+        { text: i18n("Dark theme"), value: "dark" }
     ]
     readonly property bool _isCompact: (cfg_ui_density || "comfortable") === "compact"
 
@@ -366,6 +373,28 @@ Item {
             Layout.fillWidth: true
             visible: expanded
             spacing: 8
+
+            Kirigami.Heading { text: i18n("Logo contrast"); level: 3 }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                opacity: 0.7
+                text: i18n("Choose manually only if the KDE theme is detected incorrectly.")
+            }
+            ComboBox {
+                id: logoThemeBox
+                Layout.fillWidth: true
+                model: page.logoThemeModel
+                textRole: "text"
+                valueRole: "value"
+                Component.onCompleted: {
+                    currentIndex = page.indexOfValue(model, cfg_logo_theme || "auto")
+                    if (!cfg_logo_theme)
+                        cfg_logo_theme = "auto"
+                }
+                onActivated: cfg_logo_theme = currentValue
+            }
+            Kirigami.Separator { Layout.fillWidth: true }
 
             // ── Palette editor (color source = palette) ─────────────────
             Kirigami.Heading {

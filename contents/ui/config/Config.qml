@@ -22,6 +22,7 @@ Item {
     id: configPage
 
     property alias cfg_refresh_interval: intervalCombo.currentValue
+    property string cfg_logo_theme
 
     implicitHeight: col.implicitHeight
 
@@ -103,6 +104,7 @@ Item {
                     Layout.fillWidth: true
                     provider: modelData
                     registry: ProviderRegistry
+                    logoTheme: configPage.cfg_logo_theme || "auto"
                 }
             }
 

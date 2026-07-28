@@ -59,7 +59,11 @@ class Provider : public QObject {
 
     Q_PROPERTY(QString name READ name NOTIFY changed)
     Q_PROPERTY(QString displayName READ displayName NOTIFY changed)
+    // brandIconPath is kept as the dark-asset alias for compatibility with
+    // older QML. New views choose between the explicit light/dark paths.
     Q_PROPERTY(QString brandIconPath READ brandIconPath NOTIFY changed)
+    Q_PROPERTY(QString brandIconLightPath READ brandIconLightPath NOTIFY changed)
+    Q_PROPERTY(QString brandIconDarkPath READ brandIconDarkPath NOTIFY changed)
     Q_PROPERTY(QColor accentColor READ accentColor CONSTANT)
     Q_PROPERTY(int state READ stateInt NOTIFY stateChanged)
     Q_PROPERTY(QList<UsageLimit> limits READ limits NOTIFY dataChanged)
@@ -75,6 +79,8 @@ public:
     QString name() const { return m_name; }
     QString displayName() const;
     QString brandIconPath() const;
+    QString brandIconLightPath() const;
+    QString brandIconDarkPath() const;
     QColor accentColor() const;
     ProviderState state() const { return m_state; }
     int stateInt() const { return static_cast<int>(m_state); }
@@ -124,6 +130,7 @@ protected:
     QColor m_accent = QColor("#7A69DB");
 
 private:
+    QString brandIconPathForTheme(const QString &theme) const;
     void loadCachedSnapshot();
     void saveCachedSnapshot() const;
     QString cachePath() const;

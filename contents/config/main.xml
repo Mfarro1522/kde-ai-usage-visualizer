@@ -39,6 +39,9 @@
         <entry name="color_mode" type="String"><default>brand</default></entry>
         <entry name="palette_family" type="String"><default>pastel</default></entry>
         <entry name="palette_variant" type="Int"><default>0</default></entry>
+        <!-- auto follows the effective KDE/Kirigami background; light/dark
+             are manual fallbacks for unusual or misreported themes. -->
+        <entry name="logo_theme" type="String"><default>auto</default></entry>
 
         <!--
             Phase 7 appearance keys (PLAN §10). ui_density replaces the old

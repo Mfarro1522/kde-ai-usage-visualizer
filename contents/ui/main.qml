@@ -17,6 +17,7 @@ PlasmoidItem {
     readonly property var cfg: Plasmoid.configuration
     readonly property string compactStyle: (cfg.compact_style || "bar").toLowerCase()
     readonly property string colorMode: (cfg.color_mode || (cfg.use_brand_colors === false ? "palette" : "brand")).toLowerCase()
+    readonly property string logoTheme: (cfg.logo_theme || "auto").toLowerCase()
 
     preferredRepresentation: compactRepresentation
 
@@ -190,6 +191,7 @@ PlasmoidItem {
             iconSize: cfg.compact_icon_size || 22
             circleSize: cfg.compact_circle_size || 18
             asciiCells: cfg.ascii_width || 8
+            logoTheme: root.logoTheme
             refreshing: ProviderRegistry.enabledProviders.some(p => p && p.state === 0)
             // Primary click toggles the popup; middle click refreshes (PLAN §7.1).
             onClicked: root.expanded = !root.expanded
@@ -267,6 +269,7 @@ PlasmoidItem {
                     Layout.minimumHeight: Layout.preferredHeight
                     providers: ProviderRegistry.enabledProviders
                     selectedName: root.selectedProvider
+                    logoTheme: root.logoTheme
                     accentFor: (provider, index) => root.accentFor(provider, index)
                     onSelected: (name) => {
                         root.selectedProvider = name

@@ -18,6 +18,7 @@ FocusScope {
     // ── Inputs ──────────────────────────────────────────────────────────
     property var providers: []              // enabled Provider gadgets, in order
     property string selectedName: ""
+    property string logoTheme: "auto"
     property var accentFor: function(provider, index) { return Kirigami.Theme.highlightColor }
 
     signal selected(string name)
@@ -73,6 +74,7 @@ FocusScope {
                     required property var modelData
                     required property int index
                     provider: modelData
+                    logoTheme: root.logoTheme
                     brand: root.accentFor(modelData, index)
                     selected: modelData && modelData.name === root.selectedName
                     Layout.fillWidth: true

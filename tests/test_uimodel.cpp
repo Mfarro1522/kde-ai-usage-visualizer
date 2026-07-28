@@ -73,6 +73,8 @@ private slots:
     void testSafeSelectedProvider_keepsConfigured();
     void testSafeSelectedProvider_fallsBack();
     void testSafeSelectedProvider_empty();
+    void testEffectiveLogoTheme_autoAndManual();
+    void testProviderLogo_selectsAndFallsBack();
     void testSeverity_thresholds();
     void testAgeParts();
     void testRoundedPercent_clamps();
@@ -222,6 +224,49 @@ void UiModelTest::testSafeSelectedProvider_empty()
     QJSValue sel = g.property("safeSelectedProvider").call(
         {emptyArr, QStringLiteral("whatever")});
     QCOMPARE(sel.toString(), QStringLiteral(""));
+}
+
+void UiModelTest::testEffectiveLogoTheme_autoAndManual()
+{
+    QJSEngine eng;
+    QJSValue g = loadModel(eng);
+    QJSValue light = eng.evaluate(QStringLiteral("({r:0.95,g:0.95,b:0.95})"));
+    QJSValue dark = eng.evaluate(QStringLiteral("({r:0.08,g:0.08,b:0.08})"));
+
+    QCOMPARE(g.property("effectiveLogoTheme").call(
+        {QStringLiteral("auto"), light}).toString(), QStringLiteral("light"));
+    QCOMPARE(g.property("effectiveLogoTheme").call(
+        {QStringLiteral("auto"), dark}).toString(), QStringLiteral("dark"));
+    // A manual choice must win even when the measured background disagrees.
+    QCOMPARE(g.property("effectiveLogoTheme").call(
+        {QStringLiteral("dark"), light}).toString(), QStringLiteral("dark"));
+    QCOMPARE(g.property("effectiveLogoTheme").call(
+        {QStringLiteral("light"), dark}).toString(), QStringLiteral("light"));
+}
+
+void UiModelTest::testProviderLogo_selectsAndFallsBack()
+{
+    QJSEngine eng;
+    QJSValue g = loadModel(eng);
+    QJSValue provider = eng.evaluate(QStringLiteral(
+        "({brandIconLightPath:'light.png',brandIconDarkPath:'dark.png',"
+        "brandIconPath:'legacy.png'})"));
+    QJSValue light = eng.evaluate(QStringLiteral("({r:1,g:1,b:1})"));
+    QJSValue dark = eng.evaluate(QStringLiteral("({r:0,g:0,b:0})"));
+
+    QCOMPARE(g.property("providerLogo").call(
+        {provider, QStringLiteral("auto"), light}).toString(),
+        QStringLiteral("light.png"));
+    QCOMPARE(g.property("providerLogo").call(
+        {provider, QStringLiteral("auto"), dark}).toString(),
+        QStringLiteral("dark.png"));
+
+    QJSValue noLight = eng.evaluate(QStringLiteral(
+        "({brandIconLightPath:'',brandIconDarkPath:'dark.png',"
+        "brandIconPath:'legacy.png'})"));
+    QCOMPARE(g.property("providerLogo").call(
+        {noLight, QStringLiteral("light"), dark}).toString(),
+        QStringLiteral("dark.png"));
 }
 
 void UiModelTest::testSeverity_thresholds()
