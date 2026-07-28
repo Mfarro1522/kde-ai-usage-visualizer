@@ -1,5 +1,6 @@
 #include "opencodeprovider.h"
 #include "util.h"
+#include "quoparsers.h"
 
 #include "securesettings.h"
 
@@ -171,54 +172,7 @@ void OpenCodeProvider::fetchSubscription(const QString &workspaceId) {
         }
         const QString text = QString::fromUtf8(reply->readAll());
 
-        // Parse rollingUsage / weeklyUsage via regex (responses may be JS-serialized)
-        auto grab = [&](const QString &prefix) -> QPair<double, qint64> {
-            QRegularExpression rx(
-                prefix + QStringLiteral(R"([^{]{0,40}usagePercent["\s:]+([0-9.]+)[^}]{0,80}resetInSec["\s:]+(\d+))"),
-                QRegularExpression::CaseInsensitiveOption);
-            auto m = rx.match(text);
-            if (!m.hasMatch()) {
-                // try JSON object path
-                QJsonParseError err;
-                QJsonDocument doc = QJsonDocument::fromJson(text.toUtf8(), &err);
-                if (err.error == QJsonParseError::NoError && doc.isObject()) {
-                    QJsonObject o = doc.object();
-                    QJsonObject u = o.value(prefix).toObject();
-                    if (u.isEmpty() && o.contains(QStringLiteral("subscription")))
-                        u = o.value(QStringLiteral("subscription")).toObject().value(prefix).toObject();
-                    if (!u.isEmpty())
-                        return {u.value(QStringLiteral("usagePercent")).toDouble(),
-                                qint64(u.value(QStringLiteral("resetInSec")).toDouble())};
-                }
-                return {-1, 0};
-            }
-            return {m.captured(1).toDouble(), m.captured(2).toLongLong()};
-        };
-
-        auto rolling = grab(QStringLiteral("rollingUsage"));
-        auto weekly = grab(QStringLiteral("weeklyUsage"));
-
-        UsageSnapshot snap;
-        snap.timestamp = QDateTime::currentDateTime();
-        if (rolling.first >= 0) {
-            UsageLimit lim;
-            lim.label = QStringLiteral("5h");
-            lim.total = 100.0;
-            lim.unit = QStringLiteral("%");
-            lim.used = rolling.first;
-            lim.resetDescription = formatResetFromSecs(rolling.second);
-            snap.limits.append(lim);
-        }
-        if (weekly.first >= 0) {
-            UsageLimit lim;
-            lim.label = QStringLiteral("Weekly");
-            lim.total = 100.0;
-            lim.unit = QStringLiteral("%");
-            lim.used = weekly.first;
-            lim.resetDescription = formatResetFromSecs(weekly.second);
-            snap.limits.append(lim);
-        }
-
+        const UsageSnapshot snap = QuoParsers::parseOpenCodeSubscription(text);
         if (snap.limits.isEmpty()) {
             fail(QStringLiteral("Could not parse OpenCode usage — cookie may be stale"));
             return;

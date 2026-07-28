@@ -1,5 +1,6 @@
 #include "codexprovider.h"
 #include "util.h"
+#include "quoparsers.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -170,66 +171,7 @@ void CodexProvider::handleLine(const QByteArray &line) {
 
     if (id == m_limitsId) {
         QJsonObject root = msg.value(QStringLiteral("result")).toObject();
-        QJsonObject rate = root.value(QStringLiteral("rateLimits")).toObject();
-        if (rate.isEmpty()) {
-            const QJsonObject buckets =
-                root.value(QStringLiteral("rateLimitsByLimitId")).toObject();
-            rate = buckets.value(QStringLiteral("codex")).toObject();
-            if (rate.isEmpty() && !buckets.isEmpty())
-                rate = buckets.constBegin().value().toObject();
-        }
-        if (rate.isEmpty())
-            rate = root; // some versions nest differently
-
-        auto parseWin = [](const QString &fallbackLabel, const QJsonObject &win) {
-            UsageLimit lim;
-            const qint64 durationMins =
-                qint64(win.value(QStringLiteral("windowDurationMins")).toDouble(
-                    win.value(QStringLiteral("window_duration_mins")).toDouble()));
-            if (durationMins == 300)
-                lim.label = QStringLiteral("Session");
-            else if (durationMins == 10080)
-                lim.label = QStringLiteral("Weekly");
-            else if (durationMins > 0 && durationMins % 60 == 0)
-                lim.label = QStringLiteral("%1h").arg(durationMins / 60);
-            else
-                lim.label = fallbackLabel;
-
-            lim.total = 100.0;
-            lim.unit = QStringLiteral("%");
-            if (win.isEmpty()) return lim;
-            lim.used = win.value(QStringLiteral("usedPercent")).toDouble(
-                win.value(QStringLiteral("used_percent")).toDouble());
-            lim.resetDescription = win.value(QStringLiteral("resetDescription")).toString(
-                win.value(QStringLiteral("reset_description")).toString());
-            if (lim.resetDescription.isEmpty()) {
-                const qint64 resetsAt =
-                    qint64(win.value(QStringLiteral("resetsAt")).toDouble(
-                        win.value(QStringLiteral("resets_at")).toDouble()));
-                if (resetsAt > 0) {
-                    lim.resetDescription = formatResetFromSecs(
-                        QDateTime::currentSecsSinceEpoch() < resetsAt
-                            ? resetsAt - QDateTime::currentSecsSinceEpoch()
-                            : 0);
-                }
-            }
-            return lim;
-        };
-
-        UsageSnapshot snap;
-        snap.timestamp = QDateTime::currentDateTime();
-        QJsonObject primary = rate.value(QStringLiteral("primary")).toObject();
-        if (primary.isEmpty())
-            primary = rate.value(QStringLiteral("primary_window")).toObject();
-        QJsonObject secondary = rate.value(QStringLiteral("secondary")).toObject();
-        if (secondary.isEmpty())
-            secondary = rate.value(QStringLiteral("secondary_window")).toObject();
-
-        if (!primary.isEmpty())
-            snap.limits.append(parseWin(QStringLiteral("Session"), primary));
-        if (!secondary.isEmpty())
-            snap.limits.append(parseWin(QStringLiteral("Weekly"), secondary));
-
+        const UsageSnapshot snap = QuoParsers::parseCodexRateLimits(root);
         if (snap.limits.isEmpty()) {
             fail(QStringLiteral("No rate limits in response"));
             return;

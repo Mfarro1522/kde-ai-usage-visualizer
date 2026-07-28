@@ -1,5 +1,6 @@
 #include "antigravityprovider.h"
 #include "util.h"
+#include "quoparsers.h"
 
 #include <QProcess>
 #include <QJsonDocument>
@@ -304,44 +305,7 @@ void AntigravityProvider::fetchUserStatusFallback(int port, const QString &token
 }
 
 bool AntigravityProvider::applyQuotaSummary(const QJsonObject &root) {
-    QJsonObject response = root.value(QStringLiteral("response")).toObject();
-    if (response.isEmpty())
-        response = root;
-    QJsonArray groups = response.value(QStringLiteral("groups")).toArray();
-    if (groups.isEmpty())
-        return false;
-
-    UsageSnapshot snap;
-    snap.timestamp = QDateTime::currentDateTime();
-    for (const QJsonValue &gv : groups) {
-        QJsonObject g = gv.toObject();
-        QString gName = g.value(QStringLiteral("displayName")).toString();
-        // Shorten group names for UI
-        if (gName.contains(QLatin1String("Gemini"), Qt::CaseInsensitive))
-            gName = QStringLiteral("Gemini");
-        else if (gName.contains(QLatin1String("Claude"), Qt::CaseInsensitive)
-                 || gName.contains(QLatin1String("GPT"), Qt::CaseInsensitive))
-            gName = QStringLiteral("Claude+GPT");
-
-        for (const QJsonValue &bv : g.value(QStringLiteral("buckets")).toArray()) {
-            QJsonObject b = bv.toObject();
-            UsageLimit lim;
-            QString bucket = b.value(QStringLiteral("displayName")).toString(
-                b.value(QStringLiteral("bucketId")).toString());
-            lim.label = gName + QStringLiteral(" · ") + bucket;
-            lim.total = 100.0;
-            lim.unit = QStringLiteral("%");
-            double rem = b.value(QStringLiteral("remainingFraction")).toDouble(-1);
-            if (rem < 0)
-                rem = b.value(QStringLiteral("remaining")).toObject()
-                          .value(QStringLiteral("remainingFraction")).toDouble(0);
-            lim.used = (1.0 - rem) * 100.0;
-            lim.resetDescription = formatResetFromIso(b.value(QStringLiteral("resetTime")).toString());
-            if (lim.resetDescription.isEmpty())
-                lim.resetDescription = b.value(QStringLiteral("description")).toString();
-            snap.limits.append(lim);
-        }
-    }
+    const UsageSnapshot snap = QuoParsers::parseAgyQuotaSummary(root);
     if (snap.limits.isEmpty())
         return false;
     setSnapshot(snap);
@@ -349,45 +313,9 @@ bool AntigravityProvider::applyQuotaSummary(const QJsonObject &root) {
 }
 
 bool AntigravityProvider::applyUserStatus(const QJsonObject &root) {
-    QJsonObject userStatus = root.value(QStringLiteral("userStatus")).toObject();
-    QJsonArray configs = userStatus.value(QStringLiteral("cascadeModelConfigData")).toObject()
-                             .value(QStringLiteral("clientModelConfigs")).toArray();
-    if (configs.isEmpty())
-        return false;
-
-    UsageSnapshot snap;
-    snap.timestamp = QDateTime::currentDateTime();
-    for (const QJsonValue &v : configs) {
-        QJsonObject c = v.toObject();
-        QJsonObject q = c.value(QStringLiteral("quotaInfo")).toObject();
-        if (!q.contains(QStringLiteral("remainingFraction"))) continue;
-        UsageLimit lim;
-        lim.label = c.value(QStringLiteral("label")).toString(QStringLiteral("Model"));
-        lim.total = 100.0;
-        lim.unit = QStringLiteral("%");
-        lim.used = (1.0 - q.value(QStringLiteral("remainingFraction")).toDouble()) * 100.0;
-        lim.resetDescription = formatResetFromIso(q.value(QStringLiteral("resetTime")).toString());
-        snap.limits.append(lim);
-    }
+    const UsageSnapshot snap = QuoParsers::parseAgyUserStatus(root);
     if (snap.limits.isEmpty())
         return false;
-
-    QList<UsageLimit> curated;
-    auto pick = [&](const QString &needle, const QString &label) {
-        for (const auto &l : snap.limits) {
-            if (l.label.contains(needle, Qt::CaseInsensitive)) {
-                UsageLimit c = l;
-                c.label = label;
-                curated.append(c);
-                return;
-            }
-        }
-    };
-    pick(QStringLiteral("claude"), QStringLiteral("Claude"));
-    pick(QStringLiteral("pro"), QStringLiteral("Pro"));
-    pick(QStringLiteral("flash"), QStringLiteral("Flash"));
-    if (!curated.isEmpty())
-        snap.limits = curated;
     setSnapshot(snap);
     return true;
 }

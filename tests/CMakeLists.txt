@@ -71,3 +71,20 @@ add_executable(test_securesettings test_securesettings.cpp)
 target_link_libraries(test_securesettings PRIVATE Qt6::Core Qt6::Test)
 target_include_directories(test_securesettings PRIVATE ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME securesettings_tests COMMAND test_securesettings)
+
+# ── QuoParsers unit tests (ARQ-08) ────────────────────────────────────────
+# Pure-parser tests for Codex JSON-RPC, Antigravity quota/user-status and
+# OpenCode subscription payloads. No provider/QProcess/QNetworkAccessManager.
+add_executable(test_quoparsers
+    test_quoparsers.cpp
+    ${CMAKE_SOURCE_DIR}/src/quoparsers.cpp
+    ${CMAKE_SOURCE_DIR}/src/provider.cpp
+    ${CMAKE_SOURCE_DIR}/src/logging.cpp)
+target_link_libraries(test_quoparsers PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Network
+    Qt6::Test
+)
+target_include_directories(test_quoparsers PRIVATE ${CMAKE_SOURCE_DIR}/src)
+add_test(NAME quoparsers_tests COMMAND test_quoparsers)
