@@ -66,7 +66,7 @@ void CodexProvider::refresh() {
     // that phase across suspend, discard it after the shutdown grace period.
     if (m_phase == Phase::Done) {
         if (m_doneAt.isValid() && m_doneAt.msecsTo(now) >= kCodexShutdownGraceMs) {
-            recoverStalledProcess(QStringLiteral("Codex CLI did not finish shutting down"));
+            recoverStalledProcess(tr("Codex CLI did not finish shutting down"));
         } else {
             return;
         }
@@ -78,7 +78,7 @@ void CodexProvider::refresh() {
             || m_startedAt.msecsTo(now) < kCodexRequestTimeoutMs) {
             return;
         }
-        recoverStalledProcess(QStringLiteral("Codex CLI request became stale after suspend"));
+        recoverStalledProcess(tr("Codex CLI request became stale after suspend"));
     }
 
     recheckAvailability();
@@ -151,7 +151,7 @@ void CodexProvider::handleLine(const QByteArray &line) {
     if (msg.contains(QStringLiteral("error"))) {
         const QString em = msg.value(QStringLiteral("error")).toObject()
                                .value(QStringLiteral("message")).toString();
-        fail(em.isEmpty() ? QStringLiteral("Codex RPC error") : em);
+        fail(em.isEmpty() ? tr("Codex RPC error") : em);
         return;
     }
 
@@ -285,7 +285,7 @@ void CodexProvider::forceAbort() {
     // recoverStalledProcess() already tears down the app-server process, clears
     // the phase machine and drops the provider to Error. Reuse it unconditionally
     // so a manual recover / watchdog abort matches the in-class recovery path.
-    recoverStalledProcess(QStringLiteral("Codex CLI aborted (stuck after suspend)"));
+    recoverStalledProcess(tr("Codex CLI aborted (stuck after suspend)"));
 }
 
 void CodexProvider::stopProcess() {

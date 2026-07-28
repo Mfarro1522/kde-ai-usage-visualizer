@@ -114,7 +114,7 @@ void OpenCodeProvider::refresh() {
                     setStatusMessage(tr("Web failed — set workspace ID manually"));
                     setState(ProviderState::Error);
                 } else {
-                    fail(QStringLiteral("OpenCode web request failed (error %1)").arg(int(reply->error())));
+                    fail(tr("OpenCode web request failed (error %1)").arg(int(reply->error())));
                 }
                 return;
             }
@@ -168,7 +168,7 @@ void OpenCodeProvider::fetchSubscription(const QString &workspaceId) {
         m_timeout.stop();
         m_fetching = false;
         if (reply->error() != QNetworkReply::NoError) {
-            fail(QStringLiteral("subscription.get failed (error %1)").arg(int(reply->error())));
+            fail(tr("subscription.get failed (error %1)").arg(int(reply->error())));
             return;
         }
         const QString text = QString::fromUtf8(reply->readAll());
