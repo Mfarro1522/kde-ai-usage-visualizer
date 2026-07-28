@@ -47,70 +47,114 @@ else
   rm -rf "$HOME/.local/lib/qt6/qml/io/github/mfarro1522/aiusage" 2>/dev/null || true
   rm -rf "$HOME/.local/lib64/qt6/qml/io/github/mfarro1522/aiusage" 2>/dev/null || true
   if command -v kpackagetool6 >/dev/null 2>&1; then
-    kpackagetool6 -t Plasma/Applet -r "$OLD_ID" 2>/dev/null || true
+    # kpackagetool6 prints "el complemento X no está instalado." to stdout
+    # when the package isn't registered — suppress both streams.
+    kpackagetool6 -t Plasma/Applet -r "$OLD_ID" >/dev/null 2>&1 || true
   fi
 fi
 
 echo "==> Install ($MODE)"
-./scripts/install.sh --${MODE}
+# install-update owns the final restart below. Avoid bouncing the whole Plasma
+# shell twice when install.sh is invoked as this script's build/install phase.
+AIUSAGE_SKIP_PLASMASHELL_RESTART=1 ./scripts/install.sh --${MODE}
 
 echo "==> Plasma cache reset"
 if command -v kbuildsycoca6 >/dev/null 2>&1; then
   kbuildsycoca6 >/dev/null 2>&1 || true
 fi
 
+# ────────────────────────────────────────────────────────────────────────
+# Restart plasmashell
+# ────────────────────────────────────────────────────────────────────────
+# User installs need QML_IMPORT_PATH visible to the plasmashell service.
+# The plasma-plasmashell.service unit does NOT inherit env from startplasma-*,
+# so we drop a small override file BEFORE the restart — otherwise the widget
+# shows "module … is not installed" even after a successful build.
 echo "==> Restart plasmashell"
 
-# Prefer the user systemd unit when available. On CachyOS/Plasma 6,
-# plasmashell is a Type=dbus user service; starting it manually after
-# killall leaves the service inactive and makes its lifetime depend on the
-# terminal that launched it.
+needs_qml_dropin=0
+qml_base=""
+if [[ "$MODE" == "user" ]]; then
+  for d in "${HOME}/.local/lib/qt6/qml" "${HOME}/.local/lib64/qt6/qml"; do
+    if [[ -d "$d/io/github/mfarro1522/aiusage" ]]; then
+      qml_base="$d"
+      needs_qml_dropin=1
+      break
+    fi
+  done
+fi
+
+if [[ "$needs_qml_dropin" -eq 1 ]]; then
+  dropin_dir="${HOME}/.config/systemd/user/plasma-plasmashell.service.d"
+  dropin_file="${dropin_dir}/qml-import-path.conf"
+  mkdir -p "$dropin_dir"
+  cat > "$dropin_file" <<EOF
+[Service]
+Environment="QML_IMPORT_PATH=${qml_base}"
+Environment="QML2_IMPORT_PATH=${qml_base}"
+EOF
+  echo "  Wrote systemd user drop-in: $dropin_file"
+fi
+
 if command -v systemctl >/dev/null 2>&1 \
-    && systemctl --user cat plasma-plasmashell.service >/dev/null 2>&1; then
+   && systemctl --user cat plasma-plasmashell.service >/dev/null 2>&1; then
   echo "  Restarting plasma-plasmashell.service via systemd --user"
+  systemctl --user daemon-reload 2>/dev/null || true
+
+  # A running shell may belong to startplasma/session scope while this dbus
+  # unit is inactive. In that case `systemctl restart` returns success but
+  # cannot replace the process that still owns org.kde.plasmashell, so it
+  # keeps the old QML plugin loaded. Stop that real process first.
+  if ! systemctl --user is-active --quiet plasma-plasmashell.service \
+     && pgrep -x plasmashell >/dev/null 2>&1; then
+    old_pid="$(pgrep -xo plasmashell 2>/dev/null || true)"
+    echo "  Replacing unmanaged plasmashell process${old_pid:+ (PID ${old_pid})}"
+    if command -v kquitapp6 >/dev/null 2>&1; then
+      kquitapp6 plasmashell >/dev/null 2>&1 || true
+    else
+      killall plasmashell 2>/dev/null || true
+    fi
+    for _ in {1..50}; do
+      pgrep -x plasmashell >/dev/null 2>&1 || break
+      sleep 0.1
+    done
+    if pgrep -x plasmashell >/dev/null 2>&1; then
+      killall plasmashell 2>/dev/null || true
+      sleep 0.3
+    fi
+  fi
+
   if systemctl --user restart plasma-plasmashell.service; then
-    :
+    new_pid="$(systemctl --user show plasma-plasmashell.service \
+               --property=MainPID --value 2>/dev/null || true)"
+    if [[ -z "$new_pid" || "$new_pid" == "0" ]] || ! kill -0 "$new_pid" 2>/dev/null; then
+      echo "  systemd reported success but plasmashell has no live MainPID" >&2
+      exit 1
+    fi
+    echo "  plasmashell restarted successfully (PID ${new_pid})"
   else
-    echo "  systemd restart failed; using detached fallback" >&2
+    echo "  systemd restart failed; trying reset-failed + start" >&2
     systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null || true
     systemctl --user start plasma-plasmashell.service 2>/dev/null || true
   fi
 else
-  # Fallback for sessions without the Plasma systemd unit. A bare `&` leaves
-  # the process in the terminal's session, so closing the terminal can send
-  # it SIGHUP. setsid detaches the session, nohup ignores SIGHUP, and disown
-  # removes the shell job association.
+  # No systemd unit — detached fallback so the terminal closing doesn't SIGHUP it.
   start_detached() {
     if command -v setsid >/dev/null 2>&1; then
       nohup setsid "$@" </dev/null >/dev/null 2>&1 &
     else
       nohup "$@" </dev/null >/dev/null 2>&1 &
     fi
-    local pid=$!
-    disown "$pid" 2>/dev/null || true
+    disown $! 2>/dev/null || true
   }
-
   killall plasmashell 2>/dev/null || true
   sleep 0.3
-
-  # On Wayland prefer the Plasma launcher when available. Plasma 6 commonly
-  # installs it as kstart6, while some distributions keep the kstart name.
-  if [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]]; then
-    if command -v kstart6 >/dev/null 2>&1; then
-      start_detached kstart6 plasmashell --replace
-    elif command -v kstart >/dev/null 2>&1; then
-      start_detached kstart plasmashell --replace
-    else
-      start_detached plasmashell --replace
-    fi
-  else
-    start_detached plasmashell --replace
-  fi
+  start_detached plasmashell --replace
 fi
 
 echo
 echo "==> Done"
-echo "  Installed:  $(cat package/metadata.json | grep Version | tail -1)"
+echo "  Installed:  $(grep '"Version"' package/metadata.json | tail -1)"
 echo "  Credentials preserved in ~/.config/aiusage/plasmoid.conf: $(ls -l ~/.config/aiusage/plasmoid.conf 2>/dev/null | awk '{print $1,$3,$9}' || echo not-found)"
 echo "  QML plugin: $(ls ~/.local/lib/qt6/qml/io/github/mfarro1522/aiusage/libaiusage_qmlplugin.so ~/.local/lib64/qt6/qml/io/github/mfarro1522/aiusage/libaiusage_qmlplugin.so 2>/dev/null | head -1)"
 echo

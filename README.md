@@ -58,20 +58,42 @@ El widget usa los **tokens semánticos de Kirigami** (los mismos que usan las ap
 ```bash
 git clone https://github.com/mfarro1522/kde-ai-usage-visualizer.git
 cd kde-ai-usage-visualizer
-./scripts/install.sh --deps-only   # instala paquetes del sistema
+./scripts/install.sh --deps-only   # te dice qué paquetes faltan y el comando para tu distro
+./scripts/install.sh --check       # verifica deps + instalación previa + entorno de sesión
 ./scripts/install.sh               # instala en tu usuario (~/.local)
-# o: ./scripts/install.sh --system  # instalación global del sistema
+# o: ./scripts/install.sh --system  # instalación global del sistema (no necesita env vars)
 ```
+
+El script detecta solo qué paquete manager usás (pacman / dnf / zypper / apt) y te
+imprime el comando exacto. Si falta alguna dependencia, no avanza y te dice qué
+instalar. Si algo se rompe después, `--check` te dice qué está mal **sin tocar nada**.
 
 Después:
 
-1. **Reinicia Plasma** — la forma más fácil es cerrar sesión y volver a entrar, o ejecutar `plasmashell --replace &` en una terminal.
+1. El script ya reinicia `plasmashell` por vos (en instalaciones de usuario crea
+   un drop-in de systemd con `QML_IMPORT_PATH` antes de reiniciar el servicio).
 2. Click derecho en el panel → **Añadir widgets** → busca **"AI Usage"** (o **"Uso de IA"**).
 3. Click derecho sobre el widget → **Configurar** → activa los proveedores que uses y pega tus claves / verifica que las CLIs estén logueadas.
 
-### Si instalaste en tu usuario (`~/.local`)
+> Si querés la vida más fácil, usá `./scripts/install.sh --system`. No crea archivos
+> en tu `~/.config` ni necesita que la sesión sepa nada del módulo QML.
 
-El instalador ya deja escrito el path de QML en `~/.config/environment.d/qml-planfuel.conf`. Si por algún motivo el widget no carga, comprobá que ese archivo exista y reiniciá sesión.
+### ¿Por qué hace falta `QML_IMPORT_PATH` en una instalación de usuario?
+
+En una instalación `--system` el módulo QML va a `/usr/lib/qt6/qml/`, que Qt ya
+conoce. En una instalación de usuario va a `~/.local/lib/qt6/qml/`, y Qt **no lo
+busca ahí solo**. Para que `plasmashell` lo encuentre, el instalador escribe:
+
+| Archivo                                                         | ¿Quién lo lee?                                |
+|-----------------------------------------------------------------|-----------------------------------------------|
+| `~/.config/environment.d/qml-planfuel.conf`                     | `plasma-session` (cualquier sesión nueva)     |
+| `~/.config/plasma-workspace/env/qml-planfuel.sh`                | `startplasma-wayland` / `startplasma-x11`     |
+| `~/.config/systemd/user/plasma-plasmashell.service.d/qml-import-path.conf` | `systemd --user` (el servicio de `plasmashell`) |
+
+Los dos primeros cubren la próxima vez que inicies sesión. El tercero es el que
+hace que el `systemctl restart plasma-plasmashell.service` **realmente** propague
+las variables (sin él, el servicio no hereda el entorno de `startplasma-*` y el
+widget tira "module … is not installed" hasta cerrar y abrir sesión).
 
 ### Compilar a mano (opcional)
 
@@ -82,6 +104,10 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=~/.local
 cmake --build build -j"$(nproc)"
 cmake --install build
 ```
+
+Si instalás así en `~/.local`, tenés que correr vos el
+`./scripts/install.sh --user` para que cree los archivos de entorno y reinicie
+`plasmashell`, o hacerlo a mano (sección de Problemas comunes más abajo).
 
 ---
 
@@ -159,10 +185,28 @@ Después hay una sección **Avanzado** (plegable) con paletas, anchos, espesores
 
 ## Problemas comunes
 
+> Antes de tocar nada, corré `./scripts/install.sh --check`. Te dice en un
+> vistazo qué dep falta, si hay una instalación previa y si `plasmashell` está
+> viendo `QML_IMPORT_PATH`. No modifica nada.
+
 **El widget no aparece después de instalar**
-- Cerrá sesión y volvé a entrar, o `killall plasmashell && plasmashell --replace &`.
-- Si instalaste en `~/.local`, fijate que exista `~/.config/environment.d/qml-planfuel.conf`.
-- Verificá que esté registrado: `kpackagetool6 --type Plasma/Applet -l`.
+- El instalador ya reinicia `plasmashell` por vos. Si lo hiciste a mano y no
+  anda, lo más probable es que el servicio esté corriendo sin `QML_IMPORT_PATH`.
+  Confirmá con:
+  ```bash
+  cat /proc/$(pgrep -n plasmashell)/environ | tr '\0' '\n' | grep QML
+  ```
+  Si no sale nada, o faltaba el drop-in o reiniciaste `plasmashell` antes de
+  tener el módulo instalado. Solución rápida:
+  ```bash
+  ./scripts/install-update.sh --user
+  ```
+  Que crea/actualiza `~/.config/systemd/user/plasma-plasmashell.service.d/qml-import-path.conf`
+  y reinicia el servicio.
+- Si igual no carga, verificá que esté registrado:
+  `kpackagetool6 --type Plasma/Applet -l`.
+- Última opción: `./scripts/uninstall.sh --all && ./scripts/install.sh --system`.
+  Sin `QML_IMPORT_PATH`, sin drop-ins, sin nada que configurar.
 
 **Un proveedor queda en "No configurado"**
 - **Z.ai / MiniMax**: abrí Configuración, pegá la API key, presioná **Guardar**.
