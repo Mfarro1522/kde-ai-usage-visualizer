@@ -47,3 +47,19 @@ target_include_directories(test_uimodel PRIVATE ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME uimodel_tests COMMAND test_uimodel)
 set_tests_properties(uimodel_tests PROPERTIES
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+# ── PTY session tests ─────────────────────────────────────────────────────
+# Exercises PtySession (Linux only): spawn /bin/cat, echo data, verify the
+# child is reaped on close() (no zombie). Linked directly to ptysession.cpp
+# like the parser test, plus util (login_tty/openpty) on Linux.
+add_executable(test_pty test_pty.cpp ${CMAKE_SOURCE_DIR}/src/ptysession.cpp)
+target_link_libraries(test_pty PRIVATE Qt6::Core Qt6::Test)
+target_include_directories(test_pty PRIVATE ${CMAKE_SOURCE_DIR}/src)
+add_test(NAME pty_tests COMMAND test_pty)
+# openpty/login_tty live in libutil on Linux.
+if(UNIX AND NOT APPLE)
+    find_library(UTIL_LIB util)
+    if(UTIL_LIB)
+        target_link_libraries(test_pty PRIVATE ${UTIL_LIB})
+    endif()
+endif()

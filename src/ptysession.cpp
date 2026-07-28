@@ -2,10 +2,12 @@
 
 #include <QSocketNotifier>
 #include <QDebug>
+#include <QList>
 
 #include <cerrno>
 #include <csignal>
 #include <cstring>
+#include <vector>
 #include <unistd.h>
 #include <sys/wait.h>
 #include <fcntl.h>
@@ -114,9 +116,21 @@ void PtySession::close() {
         m_masterFd = -1;
     }
     if (m_childPid > 0) {
+        // Escalate SIGTERM → SIGKILL so the child is always reaped. A single
+        // WNOHANG poll can race with a child that is still shutting down and
+        // leave a zombie; we give it ~200 ms grace, then force-collect.
         kill(m_childPid, SIGTERM);
         int status = 0;
-        waitpid(m_childPid, &status, WNOHANG);
+        bool reaped = false;
+        for (int i = 0; i < 20 && !reaped; ++i) {
+            reaped = (waitpid(m_childPid, &status, WNOHANG) == m_childPid);
+            if (!reaped)
+                usleep(10000); // 10 ms
+        }
+        if (!reaped) {
+            kill(m_childPid, SIGKILL);
+            waitpid(m_childPid, &status, 0); // blocking reap
+        }
         m_childPid = -1;
     }
 }

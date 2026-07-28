@@ -16,6 +16,8 @@ public:
     void write(const QByteArray &data);
     void close();
     bool isRunning() const;
+    /// PID of the spawned child, or -1 when none is running. Exposed for tests.
+    int childPid() const { return m_childPid; }
 
 signals:
     void dataRead(const QByteArray &data);
@@ -28,5 +30,4 @@ private:
     int m_masterFd = -1;
     int m_childPid = -1;
     class QSocketNotifier *m_readNotifier = nullptr;
-    class QSocketNotifier *m_exitNotifier = nullptr;
 };
