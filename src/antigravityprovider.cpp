@@ -56,24 +56,37 @@ AntigravityProvider::AntigravityProvider(QObject *parent)
 }
 
 void AntigravityProvider::recheckAvailability() {
-    QProcess ps;
-    ps.start(QStringLiteral("ps"), {QStringLiteral("-ax"), QStringLiteral("-o"), QStringLiteral("pid=,command=")});
-    ps.waitForFinished(2000);
-    const QString out = QString::fromUtf8(ps.readAllStandardOutput());
-    bool found = false;
-    for (const QString &line : out.split(QLatin1Char('\n'))) {
-        if (looksLikeAgyLine(line)) {
-            found = true;
-            break;
+    // Async: never block the GUI thread with waitForFinished(). This runs at
+    // plasmoid load (provider ctor), on popup open (recheckAll) and per-refresh,
+    // so a synchronous 2 s wait would freeze the panel.
+    if (m_availProbe)
+        return;
+    m_availProbe = new QProcess(this);
+    connect(m_availProbe, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+            this, [this](int, QProcess::ExitStatus) {
+        QProcess *ps = m_availProbe;
+        m_availProbe = nullptr;
+        const QString out = QString::fromUtf8(ps->readAllStandardOutput());
+        ps->deleteLater();
+        bool found = false;
+        const QStringList lines = out.split(QLatin1Char('\n'));
+        for (const QString &line : lines) {
+            if (looksLikeAgyLine(line)) {
+                found = true;
+                break;
+            }
         }
-    }
-    setAvailable(found);
-    if (!found) {
-        setState(ProviderState::Unavailable);
-        setStatusMessage(QStringLiteral("Start Antigravity app or `agy` CLI"));
-    } else if (state() == ProviderState::Unavailable) {
-        setStatusMessage(QStringLiteral("`agy` detected — refresh to load quota"));
-    }
+        setAvailable(found);
+        if (!found) {
+            setState(ProviderState::Unavailable);
+            setStatusMessage(QStringLiteral("Start Antigravity app or `agy` CLI"));
+        } else if (state() == ProviderState::Unavailable) {
+            setStatusMessage(QStringLiteral("`agy` detected — refresh to load quota"));
+        }
+    });
+    m_availProbe->start(QStringLiteral("ps"),
+                        {QStringLiteral("-ax"), QStringLiteral("-o"),
+                         QStringLiteral("pid=,command=")});
 }
 
 void AntigravityProvider::refresh() {

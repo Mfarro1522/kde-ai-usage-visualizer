@@ -6,6 +6,10 @@
 #include <QJsonObject>
 #include <QTimer>
 
+QT_BEGIN_NAMESPACE
+class QProcess;
+QT_END_NAMESPACE
+
 /// Antigravity — local language_server / `agy` probe (no external auth).
 ///
 /// SECURITY NOTE: this provider reads the CSRF token from `ps` output, which
@@ -47,5 +51,6 @@ private:
     QNetworkAccessManager m_nam;
     QNetworkReply *m_activeReply = nullptr;
     QTimer m_timeout;
+    QProcess *m_availProbe = nullptr;
     bool m_fetching = false;
 };
