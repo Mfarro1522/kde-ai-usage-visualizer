@@ -9,6 +9,10 @@
 #include <QJsonObject>
 #include <QJsonArray>
 
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
+
 #include "securesettings.h"
 
 Provider::Provider(const QString &name, QObject *parent)
@@ -270,12 +274,22 @@ void Provider::saveCachedSnapshot() const {
     }
     root.insert(QStringLiteral("limits"), arr);
 
-    QFile f(cachePath());
+    // Lock perms before any content hits disk: same umask race as the
+    // credential file (QFile::open with Truncate rewrites the inode under the
+    // process umask, so a later setPermissions leaves a 0644 window). Pre-creating
+    // with O_CREAT|0600 means the truncated file keeps 0600 the whole time.
+    const QString p = cachePath();
+    int fd = ::open(QFile::encodeName(p).constData(), O_CREAT | O_WRONLY, 0600);
+    if (fd >= 0) {
+        ::fchmod(fd, 0600);
+        ::close(fd);
+    }
+
+    QFile f(p);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         qCWarning(aiUsage) << "Provider" << m_name << ": cannot write cache to" << f.fileName();
         return;
     }
-    // Restrict to owner — cache may reveal usage patterns even without keys.
-    f.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+    // Cache may reveal usage patterns even without keys — restrict to owner.
     f.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
 }

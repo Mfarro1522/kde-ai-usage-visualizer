@@ -6,6 +6,7 @@
 #include <QFileInfo>
 
 #include <sys/stat.h>
+#include <fcntl.h>
 #include <unistd.h>
 
 /// Secure credential storage for the plasmoid.
@@ -46,6 +47,28 @@ inline void lockdown() {
         f.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
 }
 
+/// Create (if needed) and lock the file to 0600 + its dir to 0700 BEFORE any
+/// write. QSettings rewrites the file via rename: pre-setting the mode means
+/// the replaced file keeps 0600 the whole time — there is no umask window
+/// (typically 0644) between QSettings::sync() and a later chmod. Idempotent.
+inline void ensureLockedFile() {
+    const QString p = path();
+    if (p.isEmpty()) return;
+    const QString dirPath = QFileInfo(p).absolutePath();
+    QDir().mkpath(dirPath);
+    const QByteArray dirBytes = QFile::encodeName(dirPath);
+    ::chmod(dirBytes.constData(), 0700);
+    const QByteArray fileBytes = QFile::encodeName(p);
+    // O_CREAT|O_WRONLY with mode 0600: creates the file locked if absent,
+    // or opens the existing one without changing content. fchmod then pins
+    // 0600 even if the file pre-existed with looser bits.
+    int fd = ::open(fileBytes.constData(), O_CREAT | O_WRONLY, 0600);
+    if (fd >= 0) {
+        ::fchmod(fd, 0600);
+        ::close(fd);
+    }
+}
+
 /// Read a value from the credential config.
 inline QString value(const QString &key) {
     QSettings s(QSettings::NativeFormat, QSettings::UserScope,
@@ -75,10 +98,12 @@ inline bool contains(const QString &key) {
     return s.contains(key);
 }
 
-/// Write a value and immediately lock the file to 0600.
-/// The QSettings object is fully destroyed (closing the inner scope)
-/// BEFORE lockdown() runs, so the base destructor cannot reset permissions.
+/// Write a value, leaving the file locked at 0600.
+/// ensureLockedFile() runs BEFORE the QSettings scope, so when QSettings
+/// rewrites the file (via rename) the new file is created inside a directory
+/// whose umask effect is already neutralised — there is no 0644 window.
 inline void setValue(const QString &key, const QString &value) {
+    ensureLockedFile();
     {
         QSettings s(QSettings::NativeFormat, QSettings::UserScope,
                     QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
@@ -90,6 +115,7 @@ inline void setValue(const QString &key, const QString &value) {
 
 /// Write a value (bool overload).
 inline void setValue(const QString &key, bool value) {
+    ensureLockedFile();
     {
         QSettings s(QSettings::NativeFormat, QSettings::UserScope,
                     QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
@@ -99,14 +125,14 @@ inline void setValue(const QString &key, bool value) {
     lockdown();
 }
 
-/// Force a re-read from disk (marks as clean) then lockdown.
+/// Force a re-read from disk (marks as clean).
+/// Reads must NOT chmod (ARQ-11): the file already lives at 0600 because every
+/// write pre-locks it, so a redundant chmod here would only add noise per
+/// refresh cycle (~18 calls per refreshAll).
 inline void sync() {
-    {
-        QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                    QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
-        s.sync();
-    }
-    lockdown();
+    QSettings s(QSettings::NativeFormat, QSettings::UserScope,
+                QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
+    s.sync();
 }
 
 } // namespace SecureSettings

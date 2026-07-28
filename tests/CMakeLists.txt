@@ -63,3 +63,11 @@ if(UNIX AND NOT APPLE)
         target_link_libraries(test_pty PRIVATE ${UTIL_LIB})
     endif()
 endif()
+
+# ── SecureSettings regression ─────────────────────────────────────────────
+# Asserts the credential file is 0600 / dir 0700 after a write, and isolates
+# XDG_CONFIG_HOME so it never touches the developer's real ~/.config/aiusage.
+add_executable(test_securesettings test_securesettings.cpp)
+target_link_libraries(test_securesettings PRIVATE Qt6::Core Qt6::Test)
+target_include_directories(test_securesettings PRIVATE ${CMAKE_SOURCE_DIR}/src)
+add_test(NAME securesettings_tests COMMAND test_securesettings)
