@@ -106,15 +106,16 @@ Item {
                     property color track: uiTokens.dividerColor
                     onFracChanged: requestPaint()
                     onFgChanged: requestPaint()
+                    onTrackChanged: requestPaint()
                     onPaint: {
                         var ctx = getContext("2d"); ctx.reset()
                         var cx = width/2, cy = height/2
                         var r = Math.max(3, Math.min(width, height)/2 - 4)
                         var lw = Math.max(4, r * 0.16)
                         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2)
-                        ctx.strokeStyle = track; ctx.lineWidth = lw; ctx.stroke()
+                        ctx.strokeStyle = Model.canvasColor(track); ctx.lineWidth = lw; ctx.stroke()
                         ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI/2, -Math.PI/2 + Math.PI*2*Math.max(0,Math.min(1,frac)))
-                        ctx.strokeStyle = fg; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.stroke()
+                        ctx.strokeStyle = Model.canvasColor(fg); ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.stroke()
                     }
                 }
                 Column {

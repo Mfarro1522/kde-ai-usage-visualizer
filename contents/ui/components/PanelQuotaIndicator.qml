@@ -79,13 +79,15 @@ Item {
     readonly property bool useText: meterStyle === "text" || meterStyle === "minimal"
     readonly property bool useAscii: !useRing && !useBar && !useText
 
-    // Brand readability: only allow brand as foreground if it contrasts on the
-    // theme background; otherwise fall back to the theme text colour so we never
-    // render low-contrast text. Identity is preserved in meters/icons either way.
+    // Brand readability applies only to text. Meters keep the configured
+    // accent even when it would not pass text contrast: they are thick,
+    // non-text identity signals and falling back to textColor makes light-theme
+    // rings/bars unexpectedly turn black.
     readonly property color brandFg: {
         var fg = Model.brandForeground(accent, Kirigami.Theme.backgroundColor)
         return fg ? fg : ui.textColor
     }
+    readonly property color meterColor: accent
 
     // ── Layout ──────────────────────────────────────────────────────────
     implicitWidth: row.implicitWidth + 8
@@ -145,7 +147,7 @@ Item {
                 id: ring
                 anchors.fill: parent
                 property real frac: root.fraction
-                property color fg: root.brandFg
+                property color fg: root.meterColor
                 property color track: ui.dividerColor
                 onFracChanged: requestPaint()
                 onFgChanged: requestPaint()
@@ -160,13 +162,13 @@ Item {
                     // track
                     ctx.beginPath()
                     ctx.arc(cx, cy, r, 0, Math.PI * 2)
-                    ctx.strokeStyle = track
+                    ctx.strokeStyle = Model.canvasColor(track)
                     ctx.lineWidth = lw
                     ctx.stroke()
                     // progress from top
                     ctx.beginPath()
                     ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, frac)))
-                    ctx.strokeStyle = fg
+                    ctx.strokeStyle = Model.canvasColor(fg)
                     ctx.lineWidth = lw
                     ctx.lineCap = "round"
                     ctx.stroke()
@@ -180,7 +182,7 @@ Item {
                 text: root.pctText
                 font.pixelSize: Kirigami.Theme.smallFont.pixelSize - 2
                 font.weight: Font.DemiBold
-                color: root.brandFg
+                color: root.meterColor
             }
         }
 

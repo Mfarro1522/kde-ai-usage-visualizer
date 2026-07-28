@@ -251,6 +251,24 @@ function roundedPercent(remainingPercent) {
     return v
 }
 
+// QML `color` values are QVariant/QColor wrappers. Passing those wrappers
+// straight to CanvasRenderingContext2D.strokeStyle can fall back to the
+// Canvas default (black) after a repaint on some Qt/Plasma combinations.
+// Serialize the colour to an unambiguous CSS value before every paint.
+function canvasColor(color) {
+    if (!color)
+        return "rgba(0,0,0,0)"
+
+    function byte(channel) {
+        return Math.round(Math.max(0, Math.min(1, Number(channel))) * 255)
+    }
+
+    var alpha = color.a === undefined ? 1 : Number(color.a)
+    alpha = Math.max(0, Math.min(1, isNaN(alpha) ? 1 : alpha))
+    return "rgba(" + byte(color.r) + "," + byte(color.g) + ","
+        + byte(color.b) + "," + alpha + ")"
+}
+
 // ── Brand colour readability (PLAN §6.2) ────────────────────────────────
 // Pure W3C contrast maths — framework-free so they can live here and be unit
 // tested, and called from QML without instantiating a QtObject.

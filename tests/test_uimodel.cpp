@@ -78,6 +78,7 @@ private slots:
     void testSeverity_thresholds();
     void testAgeParts();
     void testRoundedPercent_clamps();
+    void testCanvasColor_serializesQmlChannels();
 };
 
 void UiModelTest::testValidLimits_filtersZeroTotal()
@@ -307,6 +308,23 @@ void UiModelTest::testRoundedPercent_clamps()
     // non-numeric → null (caller renders placeholder)
     QJSValue nan = g.property("roundedPercent").call({QJSValue()});
     QVERIFY(nan.isNull());
+}
+
+void UiModelTest::testCanvasColor_serializesQmlChannels()
+{
+    QJSEngine eng;
+    QJSValue g = loadModel(eng);
+
+    QJSValue opaque = eng.evaluate(QStringLiteral("({r:1,g:0.5,b:0,a:1})"));
+    QCOMPARE(g.property("canvasColor").call({opaque}).toString(),
+             QStringLiteral("rgba(255,128,0,1)"));
+
+    // The translucent theme divider must retain its alpha instead of being
+    // interpreted as an invalid style and reverting to Canvas' black default.
+    QJSValue translucent = eng.evaluate(
+        QStringLiteral("({r:0.1,g:0.2,b:0.3,a:0.15})"));
+    QCOMPARE(g.property("canvasColor").call({translucent}).toString(),
+             QStringLiteral("rgba(26,51,77,0.15)"));
 }
 
 QTEST_GUILESS_MAIN(UiModelTest)
