@@ -3,6 +3,7 @@
 #include "provider.h"
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QTimer>
 
 /// OpenCode — HTTP subscription usage (cookie or workspace id in settings).
 class OpenCodeProvider : public Provider {
@@ -25,5 +26,6 @@ private:
 
     QNetworkAccessManager m_nam;
     QNetworkReply *m_activeReply = nullptr;
+    QTimer m_timeout;
     bool m_fetching = false;
 };

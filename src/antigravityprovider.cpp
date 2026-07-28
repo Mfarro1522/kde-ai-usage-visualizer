@@ -34,6 +34,24 @@ AntigravityProvider::AntigravityProvider(QObject *parent)
     : Provider(QStringLiteral("Antigravity"), parent)
 {
     m_accent = QColor("#8B5CF6");
+
+    // Cap any single probe at 15 s: if the peer accepts the TCP connection
+    // but never answers (half-open socket), HttpProvider already enforces this,
+    // but Antigravity talks to a localhost language server over raw QNetworkReply
+    // and would otherwise hang until the 60 s suspend-watchdog kicks in.
+    m_timeout.setSingleShot(true);
+    m_timeout.setInterval(15000);
+    connect(&m_timeout, &QTimer::timeout, this, [this]() {
+        qWarning() << "AntigravityProvider: request timed out";
+        if (m_activeReply) {
+            m_activeReply->disconnect(this); // cut the port-fallback chain
+            m_activeReply->abort();
+            m_activeReply->deleteLater();
+            m_activeReply = nullptr;
+        }
+        fail(QStringLiteral("Antigravity probe timed out"));
+    });
+
     recheckAvailability();
 }
 
@@ -62,6 +80,7 @@ void AntigravityProvider::refresh() {
     if (m_fetching) return;
     m_fetching = true;
     setState(ProviderState::Loading);
+    m_timeout.start();
     detectProcess();
 }
 
@@ -226,6 +245,7 @@ void AntigravityProvider::fetchQuota(int port, const QString &token,
             return;
         }
         if (applyQuotaSummary(QJsonDocument::fromJson(reply->readAll()).object())) {
+            m_timeout.stop();
             m_fetching = false;
             return;
         }
@@ -261,6 +281,7 @@ void AntigravityProvider::fetchUserStatusFallback(int port, const QString &token
             m_activeReply = nullptr;
         if (r2->error() == QNetworkReply::NoError
             && applyUserStatus(QJsonDocument::fromJson(r2->readAll()).object())) {
+            m_timeout.stop();
             m_fetching = false;
             return;
         }
@@ -359,6 +380,7 @@ bool AntigravityProvider::applyUserStatus(const QJsonObject &root) {
 }
 
 void AntigravityProvider::fail(const QString &msg) {
+    m_timeout.stop();
     qWarning() << "AntigravityProvider:" << msg;
     setStatusMessage(msg);
     if (state() != ProviderState::Unavailable)
@@ -368,6 +390,7 @@ void AntigravityProvider::fail(const QString &msg) {
 
 void AntigravityProvider::forceAbort() {
     Provider::forceAbort();
+    m_timeout.stop();
     if (m_activeReply) {
         m_activeReply->abort();
         m_activeReply->deleteLater();

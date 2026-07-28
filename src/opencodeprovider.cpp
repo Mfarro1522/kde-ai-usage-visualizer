@@ -23,6 +23,22 @@ OpenCodeProvider::OpenCodeProvider(QObject *parent)
     m_accent = QColor("#3B82F6");
     // Don't route credential-bearing requests through the system proxy.
     m_nam.setProxy(QNetworkProxy::NoProxy);
+
+    // 15 s hard cap: a workspace lookup followed by a subscription fetch can
+    // otherwise hang on a half-open socket until the 60 s suspend-watchdog.
+    m_timeout.setSingleShot(true);
+    m_timeout.setInterval(15000);
+    connect(&m_timeout, &QTimer::timeout, this, [this]() {
+        qWarning() << "OpenCodeProvider: request timed out";
+        if (m_activeReply) {
+            m_activeReply->disconnect(this);
+            m_activeReply->abort();
+            m_activeReply->deleteLater();
+            m_activeReply = nullptr;
+        }
+        fail(QStringLiteral("OpenCode request timed out"));
+    });
+
     recheckAvailability();
 }
 
@@ -60,6 +76,7 @@ void OpenCodeProvider::refresh() {
 
     m_fetching = true;
     setState(ProviderState::Loading);
+    m_timeout.start();
 
     // Prefer HTTP if cookie present
     if (!cookie().isEmpty()) {
@@ -87,6 +104,7 @@ void OpenCodeProvider::refresh() {
                 m_activeReply = nullptr;
             if (reply->error() != QNetworkReply::NoError) {
                 // Fall through to local db
+                m_timeout.stop();
                 m_fetching = false;
                 // try local
                 const QString db = QDir::homePath() + QStringLiteral("/.local/share/opencode/opencode.db");
@@ -117,6 +135,7 @@ void OpenCodeProvider::refresh() {
         // Without known schema we surface a soft status rather than fake numbers
         setStatusMessage(QStringLiteral("Local DB found — add web cookie for live quota"));
         setState(ProviderState::Unavailable);
+        m_timeout.stop();
         m_fetching = false;
         return;
     }
@@ -144,6 +163,7 @@ void OpenCodeProvider::fetchSubscription(const QString &workspaceId) {
         reply->deleteLater();
         if (m_activeReply == reply)
             m_activeReply = nullptr;
+        m_timeout.stop();
         m_fetching = false;
         if (reply->error() != QNetworkReply::NoError) {
             fail(QStringLiteral("subscription.get failed (error %1)").arg(int(reply->error())));
@@ -208,6 +228,7 @@ void OpenCodeProvider::fetchSubscription(const QString &workspaceId) {
 }
 
 void OpenCodeProvider::fail(const QString &msg) {
+    m_timeout.stop();
     qWarning() << "OpenCodeProvider:" << msg;
     setStatusMessage(msg);
     setState(ProviderState::Error);
@@ -216,6 +237,7 @@ void OpenCodeProvider::fail(const QString &msg) {
 
 void OpenCodeProvider::forceAbort() {
     Provider::forceAbort();
+    m_timeout.stop();
     if (m_activeReply) {
         m_activeReply->abort();
         m_activeReply->deleteLater();

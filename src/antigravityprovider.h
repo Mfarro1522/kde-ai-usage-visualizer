@@ -4,6 +4,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QJsonObject>
+#include <QTimer>
 
 /// Antigravity — local language_server / `agy` probe (no external auth).
 ///
@@ -45,5 +46,6 @@ private:
 
     QNetworkAccessManager m_nam;
     QNetworkReply *m_activeReply = nullptr;
+    QTimer m_timeout;
     bool m_fetching = false;
 };
