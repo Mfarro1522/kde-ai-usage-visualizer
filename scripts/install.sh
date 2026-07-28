@@ -257,12 +257,12 @@ else
   # either entry point works. The systemd drop-in for plasmashell.service
   # is created separately, below, when we restart it.
   mkdir -p "${HOME}/.config/environment.d" "${HOME}/.config/plasma-workspace/env"
-  cat > "${HOME}/.config/environment.d/qml-planfuel.conf" <<EOF
+  cat > "${HOME}/.config/environment.d/qml-aiusage.conf" <<EOF
 QML_IMPORT_PATH=\${HOME}/.local/lib/qt6/qml:\${HOME}/.local/lib64/qt6/qml
 QML2_IMPORT_PATH=\${HOME}/.local/lib/qt6/qml:\${HOME}/.local/lib64/qt6/qml
 EOF
-  chmod 600 "${HOME}/.config/environment.d/qml-planfuel.conf"
-  cat > "${HOME}/.config/plasma-workspace/env/qml-planfuel.sh" <<'EOF'
+  chmod 600 "${HOME}/.config/environment.d/qml-aiusage.conf"
+  cat > "${HOME}/.config/plasma-workspace/env/qml-aiusage.sh" <<'EOF'
 #!/bin/sh
 for d in "${HOME}/.local/lib/qt6/qml" "${HOME}/.local/lib64/qt6/qml"; do
   if [ -d "$d" ]; then
@@ -271,7 +271,7 @@ for d in "${HOME}/.local/lib/qt6/qml" "${HOME}/.local/lib64/qt6/qml"; do
   fi
 done
 EOF
-  chmod 700 "${HOME}/.config/plasma-workspace/env/qml-planfuel.sh"
+  chmod 700 "${HOME}/.config/plasma-workspace/env/qml-aiusage.sh"
   echo "==> Wrote QML import path helpers for user session"
 fi
 
@@ -317,6 +317,6 @@ echo
 if [[ "$MODE" == "user" ]]; then
   echo "Note: user installs need QML_IMPORT_PATH at session start. The restart above"
   echo "      handles the current session; future logins pick it up automatically"
-  echo "      via ~/.config/plasma-workspace/env/qml-planfuel.sh."
+  echo "      via ~/.config/plasma-workspace/env/qml-aiusage.sh."
   echo "      Prefer --system if you want zero session env tweaks."
 fi

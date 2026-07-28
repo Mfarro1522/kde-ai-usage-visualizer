@@ -9,7 +9,7 @@
 #include <QQmlEngine>
 #include <QtQml>
 
-class CuotasQmlPlugin : public QQmlExtensionPlugin {
+class AiusageQmlPlugin : public QQmlExtensionPlugin {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID QQmlExtensionInterface_iid)
 public:

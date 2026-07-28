@@ -111,8 +111,11 @@ void CodexProvider::onStarted() {
     if (sender() != m_proc)
         return;
 
-    QJsonObject clientInfo{{QStringLiteral("name"), QStringLiteral("planfuel")},
-                           {QStringLiteral("version"), QStringLiteral("0.3.0")}};
+    // Report the real client identity + the project version (single-sourced
+    // via AIUSAGE_VERSION_STRING from CMake). ARQ-06: this used to hardcode
+    // "planfuel v0.3.0" while the package shipped 0.4.0.
+    QJsonObject clientInfo{{QStringLiteral("name"), QStringLiteral("aiusage")},
+                           {QStringLiteral("version"), QStringLiteral(AIUSAGE_VERSION_STRING)}};
     QJsonObject params{{QStringLiteral("clientInfo"), clientInfo}};
     m_initId = m_nextId++;
     sendJson({{QStringLiteral("id"), m_initId},

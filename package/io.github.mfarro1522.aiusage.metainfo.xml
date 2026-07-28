@@ -70,6 +70,12 @@
     <value key="KDE::irreversible">false</value>
   </custom>
   <releases>
+    <release version="0.4.0" type="stable" date="2026-07-28">
+      <description>
+        <p>Servable metric in %, update scripts with systemd-managed restart,
+          recover-from-suspend watchdog, panel auto-width.</p>
+      </description>
+    </release>
     <release version="0.3.0" type="stable" date="2026-07-21">
       <description>
         <p>First public beta. Renamed to io.github.mfarro1522.aiusage

@@ -63,8 +63,12 @@ if [[ "$PURGE" -eq 1 ]]; then
   if [[ "$confirm" == "PURGE" ]]; then
     rm -rf "$HOME/.config/aiusage"
     rm -rf "$HOME/.local/share/aiusage"
-    rm -f "$HOME/.config/environment.d/qml-planfuel.conf"
-    rm -f "$HOME/.config/plasma-workspace/env/qml-planfuel.sh"
+    # QML session-env helpers: remove the current name (qml-aiusage.*) AND the
+    # legacy qml-planfuel.* from pre-rename installs (ARQ-06).
+    rm -f "$HOME/.config/environment.d/qml-aiusage.conf" \
+          "$HOME/.config/environment.d/qml-planfuel.conf"
+    rm -f "$HOME/.config/plasma-workspace/env/qml-aiusage.sh" \
+          "$HOME/.config/plasma-workspace/env/qml-planfuel.sh"
     echo "  purged"
   else
     echo "  purge aborted (typed '$confirm')"

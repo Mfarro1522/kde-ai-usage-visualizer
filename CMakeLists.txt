@@ -36,8 +36,13 @@ endif()
 # QML module install dir — portable across Arch / Fedora / Debian / openSUSE.
 # Prefer Qt6's real import root (…/qt6/qml). KDE_INSTALL_QMLDIR is often
 # wrong for user prefixes (e.g. "lib/qml") so it is only a weak hint.
-function(planfuel_resolve_qmldir out_var)
-    # 1) Explicit override
+function(aiusage_resolve_qmldir out_var)
+    # 1) Explicit override. AIUSAGE_QMLDIR is the current name; PLANFUEL_QMLDIR
+    #    is accepted as a legacy alias for backwards compatibility (ARQ-06).
+    if(DEFINED AIUSAGE_QMLDIR AND NOT AIUSAGE_QMLDIR STREQUAL "")
+        set(${out_var} "${AIUSAGE_QMLDIR}" PARENT_SCOPE)
+        return()
+    endif()
     if(DEFINED PLANFUEL_QMLDIR AND NOT PLANFUEL_QMLDIR STREQUAL "")
         set(${out_var} "${PLANFUEL_QMLDIR}" PARENT_SCOPE)
         return()
@@ -98,9 +103,9 @@ function(planfuel_resolve_qmldir out_var)
     endif()
 endfunction()
 
-planfuel_resolve_qmldir(PLANFUEL_QML_BASE)
-set(PLANFUEL_QML_INSTALL_DIR "${PLANFUEL_QML_BASE}/io/github/mfarro1522/aiusage")
-message(STATUS "PlanFuel QML module install dir: ${PLANFUEL_QML_INSTALL_DIR}")
+aiusage_resolve_qmldir(AIUSAGE_QML_BASE)
+set(AIUSAGE_QML_INSTALL_DIR "${AIUSAGE_QML_BASE}/io/github/mfarro1522/aiusage")
+message(STATUS "aiusage QML module install dir: ${AIUSAGE_QML_INSTALL_DIR}")
 
 add_subdirectory(src)
 

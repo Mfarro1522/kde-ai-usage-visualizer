@@ -24,6 +24,12 @@ target_link_libraries(aiusage_qmlplugin PUBLIC
     Qt6::Svg
 )
 
+# Single source of truth for the version string reported by the Codex client
+# (and any other in-binary version reference). ARQ-06: clientInfo used to ship
+# a hardcoded "planfuel v0.3.0" while the package was already on 0.4.0.
+target_compile_definitions(aiusage_qmlplugin PRIVATE
+    AIUSAGE_VERSION_STRING="${PROJECT_VERSION}")
+
 # openpty / login_tty
 if(UNIX AND NOT APPLE)
     find_library(UTIL_LIB util)
@@ -36,5 +42,5 @@ target_include_directories(aiusage_qmlplugin PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-install(TARGETS aiusage_qmlplugin DESTINATION ${PLANFUEL_QML_INSTALL_DIR})
-install(FILES qmldir DESTINATION ${PLANFUEL_QML_INSTALL_DIR})
+install(TARGETS aiusage_qmlplugin DESTINATION ${AIUSAGE_QML_INSTALL_DIR})
+install(FILES qmldir DESTINATION ${AIUSAGE_QML_INSTALL_DIR})
