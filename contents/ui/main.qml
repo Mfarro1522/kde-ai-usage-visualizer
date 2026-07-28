@@ -134,7 +134,7 @@ PlasmoidItem {
     }
 
     Timer {
-        interval: Math.max(15, cfg.refresh_interval || 60) * 1000
+        interval: Math.max(60, cfg.refresh_interval || 60) * 1000
         running: true
         repeat: true
         triggeredOnStart: true

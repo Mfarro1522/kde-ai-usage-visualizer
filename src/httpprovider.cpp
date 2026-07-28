@@ -39,7 +39,8 @@ void HttpProvider::refresh() {
     }
 
     QNetworkRequest req(requestUrl());
-    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    // No Content-Type on a GET: there is no request body, and some servers
+    // reject or misroute a GET that carries one.
     req.setRawHeader("Authorization", authHeader().toUtf8());
     req.setRawHeader("Accept-Language", "en-US,en");
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,

@@ -12,6 +12,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
+#include <QCoreApplication>
 
 #include "zaiprovider.h"
 #include "minimaxprovider.h"
@@ -195,5 +196,16 @@ void TestParsers::minimaxClampsNegativeRemaining() {
     QCOMPARE(snap.limits[1].used, 0.0);
 }
 
-QTEST_GUILESS_MAIN(TestParsers)
+// Custom main (instead of QTEST_GUILESS_MAIN) so XDG_CONFIG_HOME / XDG_DATA_HOME
+// are redirected BEFORE QCoreApplication touches QStandardPaths/QSettings. The
+// parser test instantiates real providers that read+write ~/.config/aiusage and
+// ~/.local/share/aiusage — without this, ctest would mutate the developer's
+// own credentials/cache (ARQ-12 / S-05).
+int main(int argc, char **argv) {
+    qputenv("XDG_CONFIG_HOME", "/tmp/aiusage-test-config");
+    qputenv("XDG_DATA_HOME", "/tmp/aiusage-test-data");
+    QCoreApplication app(argc, argv);
+    TestParsers tc;
+    return QTest::qExec(&tc, argc, argv);
+}
 #include "test_parsers.moc"

@@ -16,6 +16,7 @@
 #include <QDateTime>
 #include <QJSEngine>
 #include <QJSValue>
+#include <QCoreApplication>
 
 class UiModelTest : public QObject {
     Q_OBJECT
@@ -354,5 +355,15 @@ void UiModelTest::testAsciiMeter_styles()
              QString::fromUtf8("[—]"));
 }
 
-QTEST_GUILESS_MAIN(UiModelTest)
+// Custom main (instead of QTEST_GUILESS_MAIN): redirect XDG_* before
+// QCoreApplication exists so this test never touches the developer's real
+// ~/.config/aiusage or cache, even though the UI-model helpers are pure
+// (ARQ-12 / S-05, defence in depth).
+int main(int argc, char **argv) {
+    qputenv("XDG_CONFIG_HOME", "/tmp/aiusage-test-config");
+    qputenv("XDG_DATA_HOME", "/tmp/aiusage-test-data");
+    QCoreApplication app(argc, argv);
+    UiModelTest tc;
+    return QTest::qExec(&tc, argc, argv);
+}
 #include "test_uimodel.moc"

@@ -291,9 +291,8 @@ void ProviderRegistry::setApiKey(const QString &provider, const QString &value) 
     SecureSettings::setValue(key, value);
     if (auto *p = providerByName(provider)) {
         p->recheckAvailability();
-        if (p->isAvailable() && !p->isEnabled()) {
-            // Don't force-enable if user disabled; just refresh availability
-        }
+        // Availability is refreshed above; we never force-enable a provider
+        // the user explicitly disabled. Refresh only when still enabled.
         if (p->isEnabled())
             p->refresh();
     }
