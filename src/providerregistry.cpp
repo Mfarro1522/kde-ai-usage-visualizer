@@ -6,6 +6,7 @@
 #include "antigravityprovider.h"
 #include "opencodeprovider.h"
 
+#include "util.h"
 #include "securesettings.h"
 #include "logging.h"
 
@@ -26,10 +27,7 @@ static QString settingsKeyForProvider(const QString &provider) {
 }
 
 static QString enableKey(const QString &name) {
-    QString slug = name.toLower();
-    slug.replace(QLatin1Char('.'), QLatin1String());
-    slug.replace(QLatin1Char(' '), QLatin1String("_"));
-    return QStringLiteral("provider_enabled_%1").arg(slug);
+    return QStringLiteral("provider_enabled_%1").arg(slugForProvider(name));
 }
 
 ProviderRegistry::ProviderRegistry(QObject *parent)

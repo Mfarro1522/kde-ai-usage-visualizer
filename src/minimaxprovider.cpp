@@ -1,5 +1,6 @@
 #include "minimaxprovider.h"
 
+#include "util.h"
 #include "securesettings.h"
 #include "logging.h"
 
@@ -56,17 +57,6 @@ UsageSnapshot MiniMaxProvider::parseResponse(const QJsonDocument &doc) {
         return snapshot;
     }
 
-    auto formatReset = [](qint64 endEpochMs) {
-        qint64 secsLeft = (endEpochMs / 1000) - QDateTime::currentSecsSinceEpoch();
-        if (secsLeft <= 0) return QStringLiteral("Resets soon");
-        int days = secsLeft / 86400;
-        int hours = (secsLeft % 86400) / 3600;
-        int mins = (secsLeft % 3600) / 60;
-        if (days > 0) return QStringLiteral("Resets in %1d %2h").arg(days).arg(hours);
-        if (hours > 0) return QStringLiteral("Resets in %1h %2m").arg(hours).arg(mins);
-        return QStringLiteral("Resets in %1m").arg(mins);
-    };
-
     auto buildLimit = [&](const QString &label, const char *remainingKey,
                           const char *statusKey, const char *endKey) {
         UsageLimit limit;
@@ -88,7 +78,9 @@ UsageSnapshot MiniMaxProvider::parseResponse(const QJsonDocument &doc) {
         if (limit.used > 100.0) limit.used = 100.0;
 
         qint64 endMs = static_cast<qint64>(codingModel.value(endKey).toDouble());
-        if (endMs > 0) limit.resetDescription = formatReset(endMs);
+        if (endMs > 0)
+            limit.resetDescription = formatResetFromSecs(
+                (endMs / 1000) - QDateTime::currentSecsSinceEpoch());
         return limit;
     };
 

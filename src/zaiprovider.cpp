@@ -1,5 +1,6 @@
 #include "zaiprovider.h"
 
+#include "util.h"
 #include "securesettings.h"
 #include "logging.h"
 
@@ -46,17 +47,6 @@ UsageSnapshot ZaiProvider::parseResponse(const QJsonDocument &doc) {
     QJsonObject data = root.value("data").toObject();
     QJsonArray limits = data.value("limits").toArray();
 
-    auto formatReset = [](qint64 epochMs) {
-        qint64 secsLeft = (epochMs / 1000) - QDateTime::currentSecsSinceEpoch();
-        if (secsLeft <= 0) return QStringLiteral("Resets soon");
-        int days = secsLeft / 86400;
-        int hours = (secsLeft % 86400) / 3600;
-        int mins = (secsLeft % 3600) / 60;
-        if (days > 0) return QStringLiteral("Resets in %1d %2h").arg(days).arg(hours);
-        if (hours > 0) return QStringLiteral("Resets in %1h %2m").arg(hours).arg(mins);
-        return QStringLiteral("Resets in %1m").arg(mins);
-    };
-
     // TOKENS_LIMIT with (unit=3, number=5) = 5h window, (unit=6, number=1) = weekly
     for (const QJsonValue &v : limits) {
         QJsonObject item = v.toObject();
@@ -79,7 +69,9 @@ UsageSnapshot ZaiProvider::parseResponse(const QJsonDocument &doc) {
         if (limit.used > 100.0) limit.used = 100.0;
 
         qint64 resetMs = static_cast<qint64>(item.value("nextResetTime").toDouble());
-        if (resetMs > 0) limit.resetDescription = formatReset(resetMs);
+        if (resetMs > 0)
+            limit.resetDescription = formatResetFromSecs(
+                (resetMs / 1000) - QDateTime::currentSecsSinceEpoch());
 
         snapshot.limits.append(limit);
     }

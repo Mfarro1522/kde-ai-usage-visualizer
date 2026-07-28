@@ -1,5 +1,6 @@
 #include "provider.h"
 #include "logging.h"
+#include "util.h"
 
 #include <QFile>
 #include <QDir>
@@ -19,9 +20,7 @@ Provider::Provider(const QString &name, QObject *parent)
     : QObject(parent), m_name(name)
 {
     // Default enable: true unless user disabled (provider_enabled_<slug>)
-    QString slug = name.toLower();
-    slug.replace(QLatin1Char('.'), QLatin1String());
-    slug.replace(QLatin1Char(' '), QLatin1String("_"));
+    const QString slug = slugForProvider(name);
     const QString key = QStringLiteral("provider_enabled_%1").arg(slug);
     if (SecureSettings::contains(key))
         m_enabled = SecureSettings::valueBool(key, true);
@@ -54,6 +53,9 @@ QString Provider::brandIconDarkPath() const {
 }
 
 QString Provider::brandIconPathForTheme(const QString &theme) const {
+    // Icon filenames drop spaces entirely (no underscore): "Claude Code" →
+    // "claudecode", NOT "claude_code". This deliberately differs from
+    // slugForProvider() which is used for settings keys / cache paths.
     QString slug = m_name.toLower();
     slug.replace(QLatin1Char('.'), QLatin1String());
     slug.replace(QLatin1Char(' '), QLatin1String());
@@ -119,25 +121,19 @@ QList<UsageLimit> Provider::limits() const {
 void Provider::setEnabled(bool on) {
     if (m_enabled == on) {
         // Still persist so other processes see it
-        QString slug = m_name.toLower();
-        slug.replace(QLatin1Char('.'), QLatin1String());
-        slug.replace(QLatin1Char(' '), QLatin1String("_"));
+        const QString slug = slugForProvider(m_name);
         SecureSettings::setValue(QStringLiteral("provider_enabled_%1").arg(slug), on);
         return;
     }
     m_enabled = on;
-    QString slug = m_name.toLower();
-    slug.replace(QLatin1Char('.'), QLatin1String());
-    slug.replace(QLatin1Char(' '), QLatin1String("_"));
+    const QString slug = slugForProvider(m_name);
     SecureSettings::setValue(QStringLiteral("provider_enabled_%1").arg(slug), on);
     emit enabledChanged();
     emit changed();
 }
 
 void Provider::reloadEnabledFromSettings() {
-    QString slug = m_name.toLower();
-    slug.replace(QLatin1Char('.'), QLatin1String());
-    slug.replace(QLatin1Char(' '), QLatin1String("_"));
+    const QString slug = slugForProvider(m_name);
     const QString key = QStringLiteral("provider_enabled_%1").arg(slug);
     // Force re-read from disk (Settings dialog writes in another process)
     SecureSettings::sync();
@@ -203,9 +199,7 @@ void Provider::setStatusMessage(const QString &msg) {
 // ignored and the provider simply starts empty.
 
 QString Provider::cachePath() const {
-    QString slug = m_name.toLower();
-    slug.replace(QLatin1Char('.'), QLatin1String());
-    slug.replace(QLatin1Char(' '), QLatin1String("_"));
+    const QString slug = slugForProvider(m_name);
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
                         + QStringLiteral("/aiusage/cache");
     QDir().mkpath(dir);

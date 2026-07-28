@@ -77,3 +77,15 @@ inline QString formatResetFromIso(const QString &iso) {
 inline bool fileExists(const QString &path) {
     return QFile::exists(path);
 }
+
+/// Build the canonical provider slug: lowercase, dots stripped, spaces → '_'.
+/// "Z.ai" → "zai", "Claude Code" → "claude_code". Shared by Provider
+/// (enabled-flag keys, cache paths) and ProviderRegistry. NOTE: this is NOT
+/// the same transform as brandIconPathForTheme(), which drops spaces entirely
+/// (no underscore) for icon filenames — see Provider::brandIconPathForTheme.
+inline QString slugForProvider(QString name) {
+    name = name.toLower();
+    name.replace(QLatin1Char('.'), QLatin1String());
+    name.replace(QLatin1Char(' '), QLatin1String("_"));
+    return name;
+}
