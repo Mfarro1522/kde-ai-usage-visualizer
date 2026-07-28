@@ -8,6 +8,7 @@
 #   ./scripts/install-update.sh --system     # /usr install (needs sudo)
 #   ./scripts/install-update.sh --clean      # purge old ns then install (keys preserved)
 #   ./scripts/install-update.sh --purge      # purge settings + cache (!:nuke)
+#   ./scripts/install-update.sh --pull       # git pull --ff-only primero, luego instala
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,16 +17,52 @@ cd "$ROOT"
 MODE="user"    # user | system
 CLEAN=0        # remove old copies first (preserves keys)
 PURGE=0
+PULL=0         # git pull --ff-only before installing
 for arg in "$@"; do
   case "$arg" in
     --system|-s) MODE="system" ;;
     --user|-u)   MODE="user" ;;
     --clean|-c)  CLEAN=1 ;;
     --purge|-p)  PURGE=1; CLEAN=1 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    --pull)      PULL=1 ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
+
+# ────────────────────────────────────────────────────────────────────────
+# Fetch + optional pull (spec: docs/superpowers/specs/2026-07-28-install-update-pull-design.md)
+# Always checks the upstream of the CURRENT branch and warns when behind.
+# With --pull: fast-forward first (clean tree required), then re-exec so the
+# newly pulled version of this script is what runs.
+# ────────────────────────────────────────────────────────────────────────
+if upstream_ref="$(git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)" \
+   && [[ -n "$upstream_ref" ]]; then
+  if timeout 10 git fetch --quiet 2>/dev/null; then
+    behind="$(git rev-list --count 'HEAD..@{u}' 2>/dev/null || echo 0)"
+    if [[ "$PULL" -eq 1 && "$behind" -gt 0 ]]; then
+      if [[ -n "$(git status --porcelain)" ]]; then
+        echo "==> --pull requiere el tree limpio. Commitea o stashea estos archivos:" >&2
+        git status --short >&2
+        exit 1
+      fi
+      echo "==> git pull --ff-only ($behind commit(s) nuevos de $upstream_ref)"
+      git pull --ff-only || { echo "==> git pull falló; resuélvelo a mano y reintenta" >&2; exit 1; }
+      if [[ "${AIUSAGE_NO_PULL_REEXEC:-0}" != "1" ]]; then
+        echo "==> Re-ejecutando con la versión actualizada del script"
+        AIUSAGE_NO_PULL_REEXEC=1 exec "$0" "$@"
+      fi
+    elif [[ "$PULL" -eq 1 ]]; then
+      echo "==> git: ya al día con $upstream_ref"
+    elif [[ "$behind" -gt 0 ]]; then
+      echo "==> ⚠ Estás $behind commit(s) detrás de $upstream_ref — ejecuta con --pull para instalar la versión actual"
+    fi
+  else
+    echo "==> (no se pudo comprobar $upstream_ref — instalando desde el tree local)"
+  fi
+else
+  echo "==> (rama sin upstream configurado — instalando desde el tree local)"
+fi
 
 ID="io.github.mfarro1522.aiusage"
 OLD_ID="io.github.Mfarro1522.aiusage"  # legacy caps spelling

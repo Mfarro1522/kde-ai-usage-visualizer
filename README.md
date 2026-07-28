@@ -209,6 +209,20 @@ Después hay una sección **Avanzado** (plegable) con paletas, anchos, espesores
 - Última opción: `./scripts/uninstall.sh --all && ./scripts/install.sh --system`.
   Sin `QML_IMPORT_PATH`, sin drop-ins, sin nada que configurar.
 
+## Actualizar a la última versión
+
+`./scripts/install-update.sh` recompila e instala lo que esté en tu árbol local
+(no descarga nada). Para instalar **la última versión publicada** en un paso:
+
+```bash
+./scripts/install-update.sh --user --pull
+```
+
+`--pull` hace `git pull --ff-only` antes de compilar (requiere el árbol limpio:
+commiteá o stasheá tus cambios primero). El script siempre comprueba el remoto
+y te avisa si hay commits nuevos disponibles — si estás sin conexión, avisa y
+sigue instalando desde el árbol local.
+
 **Un proveedor queda en "No configurado"**
 - **Z.ai / MiniMax**: abrí Configuración, pegá la API key, presioná **Guardar**.
 - **Codex / Claude**: verificá que la CLI esté en el `PATH` y que hayas hecho login (`codex login` / abrir `claude` una vez).
