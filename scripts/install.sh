@@ -165,11 +165,8 @@ user_qml_path() {
   done
 }
 
-is_graphical_session() {
-  [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]
-}
-
-# plasmashell restart + QML import-path plumbing lives in the shared library
+# plasmashell restart + QML import-path plumbing (incl. is_graphical_session)
+# lives in the shared library
 # (ARQ-04c): install.sh and install-update.sh used to keep separate, already-
 # diverging copies of this ~80-line block.
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/plasmashell-restart.sh"

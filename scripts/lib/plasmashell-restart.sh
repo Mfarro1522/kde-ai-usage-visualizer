@@ -7,13 +7,15 @@
 #   source "$(dirname "${BASH_SOURCE[0]}")/lib/plasmashell-restart.sh"
 #
 # Exports:
+#   is_graphical_session            — true when a display session is available.
 #   write_qml_dropin <qml_base>     — write the systemd user drop-in (idempotent).
 #   restart_plasmashell_with_qml <qml_base>
 #                                   — write drop-in (if any) + bounce plasmashell
 #                                     so the new QML/C++ plugin loads.
-#
-# Requires these helpers to exist in the caller's scope (defined by the
-# installer scripts): is_graphical_session.
+
+is_graphical_session() {
+  [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]
+}
 
 # Write the systemd user override that makes QML_IMPORT_PATH visible to
 # plasma-plasmashell.service. Safe to call with an empty argument (no-op).
