@@ -40,6 +40,22 @@ bool PtySession::start(const QString &program, const QStringList &args) {
         return false;
     }
 
+    // Build the argv vector BEFORE fork(). After fork(), the child of a
+    // multithreaded process (plasmashell runs the QML scene graph on its own
+    // thread) may only call async-signal-safe functions until exec(): Qt
+    // containers allocate and can deadlock on another thread's malloc lock.
+    QByteArray prog = program.toLocal8Bit();
+    QList<QByteArray> argBytes;
+    argBytes.reserve(args.size());
+    for (const QString &a : args)
+        argBytes.append(a.toLocal8Bit());
+
+    std::vector<char *> argv;
+    argv.push_back(prog.data());
+    for (auto &b : argBytes)
+        argv.push_back(b.data());
+    argv.push_back(nullptr);
+
     pid_t pid = fork();
     if (pid < 0) {
         ::close(master);
@@ -48,7 +64,7 @@ bool PtySession::start(const QString &program, const QStringList &args) {
     }
 
     if (pid == 0) {
-        // Child
+        // Child — only async-signal-safe calls until exec().
         setsid();
         ::close(master);
         if (login_tty(slave) != 0) {
@@ -58,17 +74,11 @@ bool PtySession::start(const QString &program, const QStringList &args) {
             if (slave > 2) ::close(slave);
         }
 
-        QByteArray prog = program.toLocal8Bit();
-        QList<QByteArray> argBytes;
-        argBytes.reserve(args.size());
-        for (const QString &a : args)
-            argBytes.append(a.toLocal8Bit());
-
-        std::vector<char *> argv;
-        argv.push_back(prog.data());
-        for (auto &b : argBytes)
-            argv.push_back(b.data());
-        argv.push_back(nullptr);
+        // Close inherited descriptors (sockets, wayland, etc. plasmashell FDs
+        // that lack O_CLOEXEC) so they don't leak into the CLI; stdin/stdout/
+        // stderr were just re-pointed at the PTY by login_tty().
+        for (int fd = 3; fd < 256; ++fd)
+            ::close(fd);
 
         execvp(prog.constData(), argv.data());
         _exit(127);
