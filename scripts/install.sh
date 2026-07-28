@@ -169,90 +169,10 @@ is_graphical_session() {
   [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]
 }
 
-# Make the QML import path visible to plasmashell for user installs. The
-# plasma-plasmashell.service unit does NOT inherit environment from
-# startplasma-*, so we drop a small systemd override and bounce the service.
-# On non-systemd or non-graphical sessions we just print what the user needs
-# to do manually.
-restart_plasmashell_with_qml() {
-  local qml_base="${1:-}"
-
-  if [[ -z "$qml_base" ]]; then
-    echo "==> (no user QML path under ~/.local — nothing to restart)"
-    return 0
-  fi
-
-  if ! is_graphical_session; then
-    echo "==> (no graphical session detected — restart Plasma after you log in)"
-    return 0
-  fi
-
-  if ! command -v systemctl >/dev/null 2>&1; then
-    echo "==> (no systemctl — restart Plasma manually after this script ends)"
-    return 0
-  fi
-
-  local dropin_dir="${HOME}/.config/systemd/user/plasma-plasmashell.service.d"
-  local dropin_file="${dropin_dir}/qml-import-path.conf"
-
-  mkdir -p "$dropin_dir"
-  cat > "$dropin_file" <<EOF
-[Service]
-Environment="QML_IMPORT_PATH=${qml_base}"
-Environment="QML2_IMPORT_PATH=${qml_base}"
-EOF
-  echo "==> Wrote systemd user drop-in: $dropin_file"
-
-  if ! systemctl --user cat plasma-plasmashell.service >/dev/null 2>&1; then
-    echo "==> (plasma-plasmashell.service not present — restart Plasma manually)"
-    return 0
-  fi
-
-  echo "==> Restarting plasma-plasmashell.service"
-  systemctl --user daemon-reload 2>/dev/null || true
-
-  # Some Plasma sessions start plasmashell directly from startplasma instead
-  # of making it the MainPID of plasma-plasmashell.service. Restarting an
-  # inactive Type=dbus unit then exits successfully without replacing that
-  # already-running process, leaving old QML and C++ plugins in memory.
-  if ! systemctl --user is-active --quiet plasma-plasmashell.service \
-     && pgrep -x plasmashell >/dev/null 2>&1; then
-    local old_pid
-    old_pid="$(pgrep -xo plasmashell 2>/dev/null || true)"
-    echo "==> Replacing unmanaged plasmashell process${old_pid:+ (PID ${old_pid})}"
-    if command -v kquitapp6 >/dev/null 2>&1; then
-      kquitapp6 plasmashell >/dev/null 2>&1 || true
-    else
-      killall plasmashell 2>/dev/null || true
-    fi
-    for _ in {1..50}; do
-      pgrep -x plasmashell >/dev/null 2>&1 || break
-      sleep 0.1
-    done
-    # A hung shell must not keep ownership of org.kde.plasmashell; the user
-    # explicitly requested a restart by running the installer.
-    if pgrep -x plasmashell >/dev/null 2>&1; then
-      killall plasmashell 2>/dev/null || true
-      sleep 0.3
-    fi
-  fi
-
-  if ! systemctl --user restart plasma-plasmashell.service; then
-    echo "==> systemd restart failed — try logging out and back in" >&2
-    systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null || true
-    return 1
-  fi
-
-  local new_pid
-  new_pid="$(systemctl --user show plasma-plasmashell.service \
-             --property=MainPID --value 2>/dev/null || true)"
-  if [[ -z "$new_pid" || "$new_pid" == "0" ]] || ! kill -0 "$new_pid" 2>/dev/null; then
-    echo "==> plasmashell service reported success but has no live MainPID" >&2
-    return 1
-  fi
-  echo "==> plasmashell restarted successfully (PID ${new_pid})"
-  return 0
-}
+# plasmashell restart + QML import-path plumbing lives in the shared library
+# (ARQ-04c): install.sh and install-update.sh used to keep separate, already-
+# diverging copies of this ~80-line block.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/plasmashell-restart.sh"
 
 # ────────────────────────────────────────────────────────────────────────
 # --check: report state without doing anything

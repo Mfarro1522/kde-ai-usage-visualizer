@@ -30,6 +30,11 @@ done
 ID="io.github.mfarro1522.aiusage"
 OLD_ID="io.github.Mfarro1522.aiusage"  # legacy caps spelling
 
+# plasmashell restart + QML import-path plumbing lives in the shared library
+# (ARQ-04c): install.sh and install-update.sh used to keep separate, already-
+# diverging copies of this ~80-line block.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/plasmashell-restart.sh"
+
 echo "==> Update: $ID version $(grep -E 'project\(.*VERSION' CMakeLists.txt | sed 's/.*VERSION \([0-9.]*\).*/\1/') — mode=$MODE clean=$CLEAN purge=$PURGE"
 
 if [[ "$PURGE" -eq 1 ]]; then
@@ -77,91 +82,22 @@ fi
 # ────────────────────────────────────────────────────────────────────────
 # Restart plasmashell
 # ────────────────────────────────────────────────────────────────────────
-# User installs need QML_IMPORT_PATH visible to the plasmashell service.
-# The plasma-plasmashell.service unit does NOT inherit env from startplasma-*,
-# so we drop a small override file BEFORE the restart — otherwise the widget
-# shows "module … is not installed" even after a successful build.
+# User installs need QML_IMPORT_PATH visible to the plasmashell service; the
+# drop-in + restart (with the unmanaged-process and no-systemd fallbacks)
+# live in the shared library sourced above.
 echo "==> Restart plasmashell"
 
-needs_qml_dropin=0
 qml_base=""
 if [[ "$MODE" == "user" ]]; then
   for d in "${HOME}/.local/lib/qt6/qml" "${HOME}/.local/lib64/qt6/qml"; do
     if [[ -d "$d/io/github/mfarro1522/aiusage" ]]; then
       qml_base="$d"
-      needs_qml_dropin=1
       break
     fi
   done
 fi
 
-if [[ "$needs_qml_dropin" -eq 1 ]]; then
-  dropin_dir="${HOME}/.config/systemd/user/plasma-plasmashell.service.d"
-  dropin_file="${dropin_dir}/qml-import-path.conf"
-  mkdir -p "$dropin_dir"
-  cat > "$dropin_file" <<EOF
-[Service]
-Environment="QML_IMPORT_PATH=${qml_base}"
-Environment="QML2_IMPORT_PATH=${qml_base}"
-EOF
-  echo "  Wrote systemd user drop-in: $dropin_file"
-fi
-
-if command -v systemctl >/dev/null 2>&1 \
-   && systemctl --user cat plasma-plasmashell.service >/dev/null 2>&1; then
-  echo "  Restarting plasma-plasmashell.service via systemd --user"
-  systemctl --user daemon-reload 2>/dev/null || true
-
-  # A running shell may belong to startplasma/session scope while this dbus
-  # unit is inactive. In that case `systemctl restart` returns success but
-  # cannot replace the process that still owns org.kde.plasmashell, so it
-  # keeps the old QML plugin loaded. Stop that real process first.
-  if ! systemctl --user is-active --quiet plasma-plasmashell.service \
-     && pgrep -x plasmashell >/dev/null 2>&1; then
-    old_pid="$(pgrep -xo plasmashell 2>/dev/null || true)"
-    echo "  Replacing unmanaged plasmashell process${old_pid:+ (PID ${old_pid})}"
-    if command -v kquitapp6 >/dev/null 2>&1; then
-      kquitapp6 plasmashell >/dev/null 2>&1 || true
-    else
-      killall plasmashell 2>/dev/null || true
-    fi
-    for _ in {1..50}; do
-      pgrep -x plasmashell >/dev/null 2>&1 || break
-      sleep 0.1
-    done
-    if pgrep -x plasmashell >/dev/null 2>&1; then
-      killall plasmashell 2>/dev/null || true
-      sleep 0.3
-    fi
-  fi
-
-  if systemctl --user restart plasma-plasmashell.service; then
-    new_pid="$(systemctl --user show plasma-plasmashell.service \
-               --property=MainPID --value 2>/dev/null || true)"
-    if [[ -z "$new_pid" || "$new_pid" == "0" ]] || ! kill -0 "$new_pid" 2>/dev/null; then
-      echo "  systemd reported success but plasmashell has no live MainPID" >&2
-      exit 1
-    fi
-    echo "  plasmashell restarted successfully (PID ${new_pid})"
-  else
-    echo "  systemd restart failed; trying reset-failed + start" >&2
-    systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null || true
-    systemctl --user start plasma-plasmashell.service 2>/dev/null || true
-  fi
-else
-  # No systemd unit — detached fallback so the terminal closing doesn't SIGHUP it.
-  start_detached() {
-    if command -v setsid >/dev/null 2>&1; then
-      nohup setsid "$@" </dev/null >/dev/null 2>&1 &
-    else
-      nohup "$@" </dev/null >/dev/null 2>&1 &
-    fi
-    disown $! 2>/dev/null || true
-  }
-  killall plasmashell 2>/dev/null || true
-  sleep 0.3
-  start_detached plasmashell --replace
-fi
+restart_plasmashell_with_qml "$qml_base" || true
 
 echo
 echo "==> Done"
