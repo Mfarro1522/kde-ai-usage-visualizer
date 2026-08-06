@@ -126,20 +126,18 @@ void PtySession::close() {
         m_masterFd = -1;
     }
     if (m_childPid > 0) {
-        // Escalate SIGTERM → SIGKILL so the child is always reaped. A single
-        // WNOHANG poll can race with a child that is still shutting down and
-        // leave a zombie; we give it ~200 ms grace, then force-collect.
+        // Escalate SIGTERM → SIGKILL so the child is always reaped, without
+        // sleeping: close() runs on plasmashell's GUI thread, and the previous
+        // "SIGTERM, then poll every 10 ms for 200 ms" grace period froze the
+        // whole desktop shell for up to a fifth of a second on every probe.
+        // Closing the PTY master above already sent SIGHUP, so a well-behaved
+        // child is usually gone by the first WNOHANG; anything still alive gets
+        // SIGKILL, whose blocking reap costs only scheduler latency.
         kill(m_childPid, SIGTERM);
         int status = 0;
-        bool reaped = false;
-        for (int i = 0; i < 20 && !reaped; ++i) {
-            reaped = (waitpid(m_childPid, &status, WNOHANG) == m_childPid);
-            if (!reaped)
-                usleep(10000); // 10 ms
-        }
-        if (!reaped) {
+        if (waitpid(m_childPid, &status, WNOHANG) != m_childPid) {
             kill(m_childPid, SIGKILL);
-            waitpid(m_childPid, &status, 0); // blocking reap
+            waitpid(m_childPid, &status, 0); // blocking reap of a killed child
         }
         m_childPid = -1;
     }

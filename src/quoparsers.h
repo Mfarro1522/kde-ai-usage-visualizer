@@ -37,4 +37,15 @@ UsageSnapshot parseAgyUserStatus(const QJsonObject &root);
 /// `weeklyUsage` windows.
 UsageSnapshot parseOpenCodeSubscription(const QString &text);
 
+/// Parse the `cachedUsageUtilization` object Claude Code persists in
+/// ~/.claude.json after every rate-limit fetch. `cached` is that object, i.e.
+/// `{ fetchedAtMs, accountUuid, utilization: { limits: [...], five_hour, ... } }`.
+///
+/// The returned snapshot's `timestamp` is `fetchedAtMs` — NOT "now" — because
+/// this is a cache written by whichever Claude Code session ran last: the UI
+/// must be able to tell the user how old the reading really is. An entry
+/// without a usable `fetchedAtMs` yields an empty snapshot, so the caller
+/// cannot accidentally present undated data as current.
+UsageSnapshot parseClaudeUsageCache(const QJsonObject &cached);
+
 } // namespace QuoParsers

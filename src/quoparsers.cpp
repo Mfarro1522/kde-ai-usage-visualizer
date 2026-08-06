@@ -221,4 +221,90 @@ UsageSnapshot parseOpenCodeSubscription(const QString &text) {
     return snap;
 }
 
+// ── Claude Code (local utilization cache) ──────────────────────────────────
+//
+// Claude Code stores the last rate-limit response it received in
+// ~/.claude.json under "cachedUsageUtilization". Reading it replaces the
+// expensive TUI probe (a whole Claude Code process driven through a PTY) with
+// a JSON parse for the common case where the user has a session running.
+
+namespace {
+
+/// Map the API's `kind` slug onto the label the popup shows. Unknown kinds are
+/// title-cased rather than dropped: a new window type should still be visible.
+QString claudeLimitLabel(const QString &kind) {
+    if (kind == QLatin1String("session") || kind == QLatin1String("five_hour"))
+        return QStringLiteral("Session");
+    if (kind == QLatin1String("weekly_all") || kind == QLatin1String("seven_day"))
+        return QStringLiteral("Weekly");
+    if (kind.contains(QLatin1String("opus")))
+        return QStringLiteral("Weekly (Opus)");
+    if (kind.contains(QLatin1String("sonnet")))
+        return QStringLiteral("Weekly (Sonnet)");
+    if (kind.contains(QLatin1String("extra")))
+        return QStringLiteral("Extra");
+    QString pretty = kind;
+    pretty.replace(QLatin1Char('_'), QLatin1Char(' '));
+    if (!pretty.isEmpty())
+        pretty[0] = pretty[0].toUpper();
+    return pretty;
+}
+
+UsageLimit claudeLimit(const QString &kind, double percent, const QString &resetsAt) {
+    UsageLimit lim;
+    lim.label = claudeLimitLabel(kind);
+    lim.total = 100.0;
+    lim.unit = QStringLiteral("%");
+    lim.used = qBound(0.0, percent, 100.0);
+    lim.resetDescription = formatResetFromIso(resetsAt);
+    return lim;
+}
+
+} // namespace
+
+UsageSnapshot parseClaudeUsageCache(const QJsonObject &cached) {
+    UsageSnapshot snap;
+
+    // No fetch timestamp ⇒ we cannot say how old the numbers are. Refuse the
+    // payload rather than stamping it with "now" (see header contract).
+    const qint64 fetchedAtMs = qint64(cached.value(QStringLiteral("fetchedAtMs")).toDouble());
+    if (fetchedAtMs <= 0)
+        return snap;
+    snap.timestamp = QDateTime::fromMSecsSinceEpoch(fetchedAtMs);
+
+    const QJsonObject util = cached.value(QStringLiteral("utilization")).toObject();
+    if (util.isEmpty())
+        return {};
+
+    // Preferred shape: the flat `limits` array, which already carries one entry
+    // per active window with its own reset time.
+    for (const QJsonValue &v : util.value(QStringLiteral("limits")).toArray()) {
+        const QJsonObject o = v.toObject();
+        const QJsonValue percent = o.value(QStringLiteral("percent"));
+        if (!percent.isDouble())
+            continue;
+        snap.limits.append(claudeLimit(o.value(QStringLiteral("kind")).toString(),
+                                       percent.toDouble(),
+                                       o.value(QStringLiteral("resets_at")).toString()));
+    }
+    if (!snap.limits.isEmpty())
+        return snap;
+
+    // Fallback for payloads that only carry the named window objects.
+    const QStringList windows{QStringLiteral("five_hour"), QStringLiteral("seven_day"),
+                              QStringLiteral("seven_day_opus"), QStringLiteral("seven_day_sonnet")};
+    for (const QString &key : windows) {
+        const QJsonObject win = util.value(key).toObject();
+        const QJsonValue percent = win.value(QStringLiteral("utilization"));
+        if (!percent.isDouble())
+            continue;
+        snap.limits.append(claudeLimit(key, percent.toDouble(),
+                                       win.value(QStringLiteral("resets_at")).toString()));
+    }
+
+    // Limits but no timestamp is impossible here (checked above); limits empty
+    // is a valid "nothing usable" answer the provider turns into a probe.
+    return snap;
+}
+
 } // namespace QuoParsers

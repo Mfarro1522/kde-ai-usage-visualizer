@@ -22,6 +22,10 @@ private slots:
     void agyQuotaSummaryBuckets();
     void agyUserStatusCurated();
     void opencodeRegexAndJson();
+    void claudeCacheLimitsArray();
+    void claudeCacheNamedWindowFallback();
+    void claudeCacheRejectsUndatedPayload();
+    void claudeCacheIgnoresEmptyUtilization();
 };
 
 void TestQuoParsers::codexPrimarySecondary() {
@@ -82,6 +86,64 @@ void TestQuoParsers::opencodeRegexAndJson() {
     const auto snap2 = QuoParsers::parseOpenCodeSubscription(
         QStringLiteral(R"({"weeklyUsage":{"usagePercent":10.0,"resetInSec":100}})"));
     QCOMPARE(snap2.limits.size(), 1);
+}
+
+// ── Claude Code local utilization cache ─────────────────────────────────────
+
+void TestQuoParsers::claudeCacheLimitsArray() {
+    const auto cached = QJsonDocument::fromJson(
+        QStringLiteral(R"({"fetchedAtMs":1700000000000,"utilization":{
+            "limits":[
+              {"kind":"session","percent":4,"resets_at":"2999-01-01T00:00:00+00:00"},
+              {"kind":"weekly_all","percent":8,"resets_at":"2999-01-02T00:00:00+00:00"},
+              {"kind":"weekly_opus","percent":150},
+              {"kind":"weekly_sonnet"}]}})")
+        .toUtf8()).object();
+    const auto snap = QuoParsers::parseClaudeUsageCache(cached);
+
+    // The entry without a numeric percent is dropped, the others keep order.
+    QCOMPARE(snap.limits.size(), 3);
+    QCOMPARE(snap.limits[0].label, QStringLiteral("Session"));
+    QCOMPARE(snap.limits[0].used, 4.0);
+    QCOMPARE(snap.limits[0].total, 100.0);
+    QVERIFY(!snap.limits[0].resetDescription.isEmpty());
+    QCOMPARE(snap.limits[1].label, QStringLiteral("Weekly"));
+    QCOMPARE(snap.limits[2].label, QStringLiteral("Weekly (Opus)"));
+    // Out-of-range percentages are clamped, never rendered as >100%.
+    QCOMPARE(snap.limits[2].used, 100.0);
+    // The snapshot is dated by the cache write, not by "now".
+    QCOMPARE(snap.timestamp, QDateTime::fromMSecsSinceEpoch(1700000000000));
+}
+
+void TestQuoParsers::claudeCacheNamedWindowFallback() {
+    const auto cached = QJsonDocument::fromJson(
+        QStringLiteral(R"({"fetchedAtMs":1700000000000,"utilization":{
+            "five_hour":{"utilization":12,"resets_at":"2999-01-01T00:00:00+00:00"},
+            "seven_day":{"utilization":30},
+            "seven_day_opus":null}})")
+        .toUtf8()).object();
+    const auto snap = QuoParsers::parseClaudeUsageCache(cached);
+    QCOMPARE(snap.limits.size(), 2);
+    QCOMPARE(snap.limits[0].label, QStringLiteral("Session"));
+    QCOMPARE(snap.limits[0].used, 12.0);
+    QCOMPARE(snap.limits[1].label, QStringLiteral("Weekly"));
+    QCOMPARE(snap.limits[1].used, 30.0);
+}
+
+void TestQuoParsers::claudeCacheRejectsUndatedPayload() {
+    // Without fetchedAtMs we cannot say how old the numbers are, and the panel
+    // would present a possibly week-old reading as current.
+    const auto cached = QJsonDocument::fromJson(
+        QStringLiteral(R"({"utilization":{"limits":[{"kind":"session","percent":4}]}})")
+        .toUtf8()).object();
+    QCOMPARE(QuoParsers::parseClaudeUsageCache(cached).limits.size(), 0);
+}
+
+void TestQuoParsers::claudeCacheIgnoresEmptyUtilization() {
+    QCOMPARE(QuoParsers::parseClaudeUsageCache(QJsonObject{}).limits.size(), 0);
+    const auto noUtil = QJsonDocument::fromJson(
+        QStringLiteral(R"({"fetchedAtMs":1700000000000})").toUtf8()).object();
+    QCOMPARE(QuoParsers::parseClaudeUsageCache(noUtil).limits.size(), 0);
 }
 
 QTEST_GUILESS_MAIN(TestQuoParsers)
