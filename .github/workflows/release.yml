@@ -1,0 +1,50 @@
+# Publish a release: push a tag vX.Y.Z that matches the version in CMakeLists.txt.
+#
+# The asset names are part of the contract with install.sh, install.ps1 and the
+# Update button of versions already installed. Do not rename them.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag matches the source
+        run: |
+          version="$(sed -n 's/^project(.* VERSION \([0-9.]*\) .*/\1/p' CMakeLists.txt)"
+          test "v${version}" = "${GITHUB_REF_NAME}"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp install.sh install.ps1 assets/
+          cd assets
+          sha256sum * > ../SHA256SUMS
+          mv ../SHA256SUMS .
+          cat SHA256SUMS
+          # Drafts are invisible to installers, so nobody sees a half-uploaded release.
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes ./*
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

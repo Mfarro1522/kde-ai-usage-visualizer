@@ -102,8 +102,9 @@ void CodexProvider::refresh() {
     connect(m_proc, &QProcess::errorOccurred, this, &CodexProvider::onError);
 
     const QString bin = findExecutableExtra(QStringLiteral("codex"));
+    // No -a/--ask-for-approval: its accepted values change between releases
+    // ("untrusted" is rejected as of 0.180) and we never start a model turn.
     m_proc->start(bin, {QStringLiteral("-s"), QStringLiteral("read-only"),
-                        QStringLiteral("-a"), QStringLiteral("untrusted"),
                         QStringLiteral("app-server")});
 }
 

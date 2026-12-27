@@ -3,7 +3,6 @@
 #include "quoparsers.h"
 
 #include <QCoreApplication>
-#include <QProcess>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -11,7 +10,7 @@
 #include <QSslConfiguration>
 #include <QSslSocket>
 #include <QDebug>
-#include <algorithm>
+#include "platform/platform.h"
 
 static const QString kUserStatusPath =
     QStringLiteral("/exa.language_server_pb.LanguageServerService/GetUserStatus");
@@ -21,8 +20,8 @@ static const QString kQuotaSummaryPath =
 static bool looksLikeAgyLine(const QString &line) {
     const QString l = line.trimmed();
     if (l.isEmpty()) return false;
-    // Bare CLI: "1234 agy" or ".../agy"
-    if (l.contains(QRegularExpression(QStringLiteral(R"((^|[\s/])agy(\s|$))"))))
+    // Bare CLI: "1234 agy", ".../agy" or, on Windows, "...\agy.exe" (maybe quoted)
+    if (l.contains(QRegularExpression(QStringLiteral(R"re((^|[\s/\\"])agy(\.exe)?("|\s|$))re"))))
         return true;
     // Language server / app markers
     if (l.contains(QLatin1String("antigravity"), Qt::CaseInsensitive)
@@ -61,17 +60,12 @@ void AntigravityProvider::recheckAvailability() {
     // Async: never block the GUI thread with waitForFinished(). This runs at
     // plasmoid load (provider ctor), on popup open (recheckAll) and per-refresh,
     // so a synchronous 2 s wait would freeze the panel.
-    if (m_availProbe)
+    if (m_availProbing)
         return;
-    m_availProbe = new QProcess(this);
-    connect(m_availProbe, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this](int, QProcess::ExitStatus) {
-        QProcess *ps = m_availProbe;
-        m_availProbe = nullptr;
-        const QString out = QString::fromUtf8(ps->readAllStandardOutput());
-        ps->deleteLater();
+    m_availProbing = true;
+    Platform::listProcesses(this, [this](bool, const QStringList &lines) {
+        m_availProbing = false;
         bool found = false;
-        const QStringList lines = out.split(QLatin1Char('\n'));
         for (const QString &line : lines) {
             if (looksLikeAgyLine(line)) {
                 found = true;
@@ -86,9 +80,6 @@ void AntigravityProvider::recheckAvailability() {
             setStatusMessage(tr("`agy` detected — refresh to load quota"));
         }
     });
-    m_availProbe->start(QStringLiteral("ps"),
-                        {QStringLiteral("-ax"), QStringLiteral("-o"),
-                         QStringLiteral("pid=,command=")});
 }
 
 void AntigravityProvider::refresh() {
@@ -100,20 +91,16 @@ void AntigravityProvider::refresh() {
 }
 
 void AntigravityProvider::detectProcess() {
-    QProcess *process = new QProcess(this);
-    connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this, process](int, QProcess::ExitStatus status) {
-        process->deleteLater();
-        if (status != QProcess::NormalExit) {
+    Platform::listProcesses(this, [this](bool ok, const QStringList &lines) {
+        if (!ok) {
             fail(tr("ps failed"));
             return;
         }
-        const QString output = QString::fromUtf8(process->readAllStandardOutput());
         ProcessInfo foundInfo;
         bool found = false;
         // Prefer language_server with CSRF; fall back to bare `agy`
         ProcessInfo agyOnly;
-        for (const QString &line : output.split(QLatin1Char('\n'))) {
+        for (const QString &line : lines) {
             if (!looksLikeAgyLine(line))
                 continue;
             ProcessInfo info = parseProcessLine(line);
@@ -136,8 +123,6 @@ void AntigravityProvider::detectProcess() {
         setAvailable(true);
         findPorts(foundInfo);
     });
-    process->start(QStringLiteral("ps"),
-                   {QStringLiteral("-ax"), QStringLiteral("-o"), QStringLiteral("pid=,command=")});
 }
 
 AntigravityProvider::ProcessInfo AntigravityProvider::parseProcessLine(const QString &line) {
@@ -166,21 +151,17 @@ AntigravityProvider::ProcessInfo AntigravityProvider::parseProcessLine(const QSt
 }
 
 void AntigravityProvider::findPorts(const ProcessInfo &info) {
-    QString lsof = findExecutableExtra(QStringLiteral("lsof"));
-    if (lsof.isEmpty()) {
-        if (info.extensionPort > 0 && !info.csrfToken.isEmpty()) {
-            probePorts({info.extensionPort}, info);
+    Platform::listListeningPorts(this, info.pid,
+                                 [this, info](bool supported, const QList<int> &listening) {
+        if (!supported) {
+            if (info.extensionPort > 0 && !info.csrfToken.isEmpty()) {
+                probePorts({info.extensionPort}, info);
+                return;
+            }
+            fail(tr("lsof not found — install it to probe agy ports securely"));
             return;
         }
-        fail(tr("lsof not found — install it to probe agy ports securely"));
-        return;
-    }
-
-    QProcess *lp = new QProcess(this);
-    connect(lp, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this, lp, info](int, QProcess::ExitStatus) {
-        lp->deleteLater();
-        QList<int> ports = parseLsofOutput(QString::fromUtf8(lp->readAllStandardOutput()));
+        QList<int> ports = listening;
         if (ports.isEmpty() && info.extensionPort > 0)
             ports << info.extensionPort;
         if (ports.isEmpty()) {
@@ -189,24 +170,6 @@ void AntigravityProvider::findPorts(const ProcessInfo &info) {
         }
         probePorts(ports, info);
     });
-    lp->start(lsof, {QStringLiteral("-nP"), QStringLiteral("-iTCP"),
-                     QStringLiteral("-sTCP:LISTEN"), QStringLiteral("-a"),
-                     QStringLiteral("-p"), QString::number(info.pid)});
-}
-
-QList<int> AntigravityProvider::parseLsofOutput(const QString &output) {
-    QList<int> ports;
-    static QRegularExpression portRx(QStringLiteral(R"(:(\d+)\s+\(LISTEN\))"));
-    for (const QString &line : output.split(QLatin1Char('\n'))) {
-        auto m = portRx.match(line);
-        if (m.hasMatch()) {
-            int p = m.captured(1).toInt();
-            if (p > 0 && !ports.contains(p))
-                ports.append(p);
-        }
-    }
-    std::sort(ports.begin(), ports.end());
-    return ports;
 }
 
 void AntigravityProvider::probePorts(const QList<int> &ports, const ProcessInfo &info) {

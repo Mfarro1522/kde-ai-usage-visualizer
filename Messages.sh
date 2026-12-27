@@ -12,13 +12,14 @@ $EXTRACT_ATTR *.qml \
     contents/ui/*.qml \
     contents/ui/components/*.qml \
     contents/ui/config/*.qml \
+    windows/qml/*.qml \
     >> rc.cpp || true
 
 # C++ sources (status messages etc.). Extract ALL provider/plugin sources so
 # every setStatusMessage()/fail() string enters the catalog template (ARQ-05:
 # previously only 2 of 13 C++ files were harvested, so most status messages
 # were invisible to translators).
-$EXTRACT_CPP src/*.cpp >> rc.cpp || true
+$EXTRACT_CPP src/*.cpp windows/src/*.cpp >> rc.cpp || true
 
 # Plasma metadata/service files may carry translatable Name/Comment, but this
 # applet's metadata.json is JSON (not desktop); skip it.

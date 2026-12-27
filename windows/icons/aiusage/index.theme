@@ -1,0 +1,11 @@
+[Icon Theme]
+Name=aiusage
+Comment=Symbolic icons for the Windows build (named after their Breeze equivalents)
+Directories=scalable/actions
+
+[scalable/actions]
+Size=22
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Actions

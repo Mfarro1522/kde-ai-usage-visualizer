@@ -247,29 +247,7 @@ if [[ "$MODE" == "system" ]]; then
   sudo cmake --install build
 else
   cmake --install build
-  # Plasma finds plasmoids under ~/.local/share automatically. The QML module
-  # under ~/.local/lib/qt6/qml needs an import path for the session — both
-  # ~/.config/environment.d/ (sourced by plasma-session) and
-  # ~/.config/plasma-workspace/env/ (sourced by startplasma-*) are written so
-  # either entry point works. The systemd drop-in for plasmashell.service
-  # is created separately, below, when we restart it.
-  mkdir -p "${HOME}/.config/environment.d" "${HOME}/.config/plasma-workspace/env"
-  cat > "${HOME}/.config/environment.d/qml-aiusage.conf" <<EOF
-QML_IMPORT_PATH=\${HOME}/.local/lib/qt6/qml:\${HOME}/.local/lib64/qt6/qml
-QML2_IMPORT_PATH=\${HOME}/.local/lib/qt6/qml:\${HOME}/.local/lib64/qt6/qml
-EOF
-  chmod 600 "${HOME}/.config/environment.d/qml-aiusage.conf"
-  cat > "${HOME}/.config/plasma-workspace/env/qml-aiusage.sh" <<'EOF'
-#!/bin/sh
-for d in "${HOME}/.local/lib/qt6/qml" "${HOME}/.local/lib64/qt6/qml"; do
-  if [ -d "$d" ]; then
-    export QML_IMPORT_PATH="${d}${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-    export QML2_IMPORT_PATH="${d}${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
-  fi
-done
-EOF
-  chmod 700 "${HOME}/.config/plasma-workspace/env/qml-aiusage.sh"
-  echo "==> Wrote QML import path helpers for user session"
+  write_session_env
 fi
 
 # Rebuild the sycoca cache so the plasmoid appears in "Add Widgets".

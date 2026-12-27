@@ -45,18 +45,17 @@ msgstr ""
 
 #: contents/ui/components/CriticalLimitSummary.qml:133
 msgid "Dismiss warning"
-msgstr ""
+msgstr "Descartar aviso"
 
 #: contents/ui/components/CriticalLimitSummary.qml:145
 msgctxt "some providers failed"
 msgid "%1 provider could not be refreshed"
 msgid_plural "%1 providers could not be refreshed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "No se pudo actualizar %1 proveedor"
+msgstr[1] "No se pudieron actualizar %1 proveedores"
 
 #: contents/ui/components/LimitRow.qml:62
 #: contents/ui/components/ProviderSelectorButton.qml:87
-#, fuzzy, javascript-format
 msgid "%1% left"
 msgstr "%1 % restante"
 
@@ -125,15 +124,15 @@ msgstr "La última actualización falló — mostrando datos en caché"
 
 #: contents/ui/components/PopupFooter.qml:45
 msgid "Recover"
-msgstr ""
+msgstr "Recuperar"
 
 #: contents/ui/components/PopupFooter.qml:64
 msgid "Force-recover stuck providers and refresh"
-msgstr ""
+msgstr "Forzar la recuperación de proveedores bloqueados y actualizar"
 
 #: contents/ui/components/PopupFooter.qml:67
 msgid "Recover quotas"
-msgstr ""
+msgstr "Recuperar cuotas"
 
 #: contents/ui/components/PopupFooter.qml:89
 #: contents/ui/components/PopupFooter.qml:92
@@ -153,17 +152,18 @@ msgstr[1] "%1 proveedores"
 
 #: contents/ui/components/PopupHeader.qml:54
 msgid "updating quotas…"
-msgstr ""
+msgstr "actualizando cuotas…"
 
 #: contents/ui/components/PopupHeader.qml:56
 msgid "refresh failed"
 msgstr "falló la actualización"
 
 #: contents/ui/components/PopupHeader.qml:60
-#, fuzzy
 msgctxt "partial sync"
 msgid "1 failed"
-msgstr "1 fallido"
+msgid_plural "%1 failed"
+msgstr[0] "1 falló"
+msgstr[1] "%1 fallaron"
 
 #: contents/ui/components/PopupHeader.qml:61
 msgid "syncing…"
@@ -198,11 +198,11 @@ msgstr "Actualizar cuotas"
 
 #: contents/ui/components/ProviderDetail.qml:73
 msgid "Couldn't load this provider"
-msgstr ""
+msgstr "No se pudo cargar este proveedor"
 
 #: contents/ui/components/ProviderDetail.qml:75
 msgid "Not available"
-msgstr ""
+msgstr "No disponible"
 
 # ── Provider detail / limits ─────────────────────────────────────────────
 #: contents/ui/components/ProviderDetail.qml:133
@@ -220,11 +220,11 @@ msgstr "Actualizando"
 
 #: contents/ui/components/ProviderSelectorButton.qml:94
 msgid "%1 · Updating…"
-msgstr ""
+msgstr "%1 · Actualizando…"
 
 #: contents/ui/components/ProviderSelectorButton.qml:95
 msgid "%1 · %2% left"
-msgstr ""
+msgstr "%1 · %2% restante"
 
 #: contents/ui/config/AppearancePreview.qml:61
 #: contents/ui/config/ConfigAppearance.qml:448
@@ -233,39 +233,39 @@ msgstr "Vista previa"
 
 #: contents/ui/config/AppearancePreview.qml:115
 msgid "1 provider · updated just now"
-msgstr ""
+msgstr "1 proveedor · actualizado ahora mismo"
 
 #: contents/ui/config/ConfigAppearance.qml:127
 msgid "Capsule bar"
-msgstr ""
+msgstr "Barra cápsula"
 
 #: contents/ui/config/ConfigAppearance.qml:128
 msgid "Circle / ring"
-msgstr ""
+msgstr "Círculo / anillo"
 
 #: contents/ui/config/ConfigAppearance.qml:129
 msgid "Text only"
-msgstr ""
+msgstr "Solo texto"
 
 #: contents/ui/config/ConfigAppearance.qml:130
 msgid "Minimal number"
-msgstr ""
+msgstr "Número mínimo"
 
 #: contents/ui/config/ConfigAppearance.qml:131
 msgid "ASCII blocks  █░"
-msgstr ""
+msgstr "Bloques ASCII  █░"
 
 #: contents/ui/config/ConfigAppearance.qml:132
 msgid "ASCII hash  #--"
-msgstr ""
+msgstr "Almohadillas ASCII  #--"
 
 #: contents/ui/config/ConfigAppearance.qml:133
 msgid "ASCII dots  ●○"
-msgstr ""
+msgstr "Puntos ASCII  ●○"
 
 #: contents/ui/config/ConfigAppearance.qml:134
 msgid "Braille  ⣿⣀"
-msgstr ""
+msgstr "Braille  ⣿⣀"
 
 #: contents/ui/config/ConfigAppearance.qml:138
 msgid "Brand colors (per provider)"
@@ -282,31 +282,31 @@ msgstr "Resaltado del tema del sistema"
 
 #: contents/ui/config/ConfigAppearance.qml:144
 msgid "Pastel"
-msgstr ""
+msgstr "Pastel"
 
 #: contents/ui/config/ConfigAppearance.qml:145
 msgid "Neon"
-msgstr ""
+msgstr "Neón"
 
 #: contents/ui/config/ConfigAppearance.qml:146
 msgid "Earth"
-msgstr ""
+msgstr "Tierra"
 
 #: contents/ui/config/ConfigAppearance.qml:147
 msgid "Ocean"
-msgstr ""
+msgstr "Océano"
 
 #: contents/ui/config/ConfigAppearance.qml:148
 msgid "Sunset"
-msgstr ""
+msgstr "Atardecer"
 
 #: contents/ui/config/ConfigAppearance.qml:149
 msgid "Mono"
-msgstr ""
+msgstr "Mono"
 
 #: contents/ui/config/ConfigAppearance.qml:150
 msgid "Vibrant"
-msgstr ""
+msgstr "Vibrante"
 
 #: contents/ui/config/ConfigAppearance.qml:158
 msgid "Bar"
@@ -387,8 +387,8 @@ msgid "Logo contrast"
 msgstr "Contraste de los logos"
 
 #: contents/ui/config/ConfigAppearance.qml:349
-msgid "Choose manually only if the KDE theme is detected incorrectly."
-msgstr "Elige manualmente solo si el tema de KDE se detecta incorrectamente."
+msgid "Choose manually only if the theme is detected incorrectly."
+msgstr "Elige manualmente solo si el tema se detecta incorrectamente."
 
 #: contents/ui/config/ConfigAppearance.qml:377
 msgid "Select “Color palette” under Color source to edit palettes."
@@ -397,35 +397,35 @@ msgstr ""
 
 #: contents/ui/config/ConfigAppearance.qml:404
 msgid "Pick a family, then a variant."
-msgstr ""
+msgstr "Elige una familia y luego una variante."
 
 #: contents/ui/config/ConfigAppearance.qml:405
 msgid "Select “Color palette” above to enable these options."
-msgstr ""
+msgstr "Selecciona «Paleta de colores» arriba para habilitar estas opciones."
 
 #: contents/ui/config/ConfigAppearance.qml:409
 msgid "Palette family"
-msgstr ""
+msgstr "Familia de paleta"
 
 #: contents/ui/config/ConfigAppearance.qml:428
 msgid "Variant"
-msgstr ""
+msgstr "Variante"
 
 #: contents/ui/config/ConfigAppearance.qml:474
-msgid "All meters use your Plasma highlight color."
-msgstr ""
+msgid "All meters use the theme highlight color."
+msgstr "Todos los medidores usan el color de resalte del tema."
 
 #: contents/ui/config/ConfigAppearance.qml:480
 msgid "Panel widget"
-msgstr ""
+msgstr "Widget del panel"
 
 #: contents/ui/config/ConfigAppearance.qml:482
 msgid "Meter style"
-msgstr ""
+msgstr "Estilo del medidor"
 
 #: contents/ui/config/ConfigAppearance.qml:497
 msgid "Show brand icon"
-msgstr ""
+msgstr "Mostrar icono de marca"
 
 #: contents/ui/config/ConfigAppearance.qml:507
 msgid "Show provider name"
@@ -433,59 +433,59 @@ msgstr "Mostrar nombre del proveedor"
 
 #: contents/ui/config/ConfigAppearance.qml:513
 msgid "Adjust widget width automatically"
-msgstr ""
+msgstr "Ajustar el ancho del widget automáticamente"
 
 #: contents/ui/config/ConfigAppearance.qml:520
 msgid "Widget width: automatic"
-msgstr ""
+msgstr "Ancho del widget: automático"
 
 #: contents/ui/config/ConfigAppearance.qml:521
 msgid "Widget width: %1 px"
-msgstr ""
+msgstr "Ancho del widget: %1 px"
 
 #: contents/ui/config/ConfigAppearance.qml:532
 msgid "Bar thickness: %1 px"
-msgstr ""
+msgstr "Grosor de la barra: %1 px"
 
 #: contents/ui/config/ConfigAppearance.qml:540
 msgid "Logo size: %1 px"
-msgstr ""
+msgstr "Tamaño del logo: %1 px"
 
 #: contents/ui/config/ConfigAppearance.qml:548
 msgid "Circle size: %1 px"
-msgstr ""
+msgstr "Tamaño del círculo: %1 px"
 
 #: contents/ui/config/ConfigAppearance.qml:558
 msgid "Popup (on click)"
-msgstr ""
+msgstr "Ventana emergente (al hacer clic)"
 
 #: contents/ui/config/ConfigAppearance.qml:561
 msgid "Show reset countdowns"
-msgstr ""
+msgstr "Mostrar cuenta atrás de reinicio"
 
 #: contents/ui/config/ConfigAppearance.qml:566
 msgid "Show header title"
-msgstr ""
+msgstr "Mostrar título del encabezado"
 
 #: contents/ui/config/ConfigAppearance.qml:571
 msgid "Show footer buttons"
-msgstr ""
+msgstr "Mostrar botones del pie"
 
 #: contents/ui/config/ConfigAppearance.qml:576
 msgid "Dense spacing"
-msgstr ""
+msgstr "Espaciado denso"
 
 #: contents/ui/config/ConfigAppearance.qml:581
 msgid "Popup width: %1 px"
-msgstr ""
+msgstr "Ancho de la ventana emergente: %1 px"
 
 #: contents/ui/config/ConfigAppearance.qml:592
 msgid "Show borders"
-msgstr ""
+msgstr "Mostrar bordes"
 
 #: contents/ui/config/ConfigAppearance.qml:597
 msgid "Corner radius: %1"
-msgstr ""
+msgstr "Radio de las esquinas: %1"
 
 #: contents/ui/config/ConfigAppearance.qml:605
 msgid "ASCII meter width: %1 cells"
@@ -816,6 +816,94 @@ msgstr ""
 #: src/opencodeprovider.cpp:202
 msgid "OpenCode request aborted (stuck after suspend)"
 msgstr "Petición de OpenCode cancelada (trabada tras suspensión)"
+
+#: windows
+msgid "Credentials are encrypted for your Windows account (DPAPI)."
+msgstr "Las credenciales se cifran para tu cuenta de Windows (DPAPI)."
+
+#: windows
+msgid "Automatic (follow Windows)"
+msgstr "Automático (según Windows)"
+
+#: windows
+msgid "Number"
+msgstr "Número"
+
+#: windows
+msgid "Tray icon"
+msgstr "Icono de la bandeja"
+
+#: windows
+msgid "Show the provider logo instead of the number"
+msgstr "Mostrar el logo del proveedor en lugar del número"
+
+#: windows
+msgid "AI Usage — Settings"
+msgstr "Uso de IA — Configuración"
+
+#: src/claudeprovider.cpp
+msgid "Run `claude` once in your home folder and trust it"
+msgstr "Ejecuta `claude` una vez en tu carpeta personal y marca que confías en ella"
+
+#: windows
+msgid "The interface could not be loaded. Please reinstall the app."
+msgstr "No se pudo cargar la interfaz. Reinstala la aplicación."
+
+#: contents/ui/components/UpdateBanner.qml contents/ui/config/UpdateRow.qml
+msgid "Updating… it will restart by itself"
+msgstr "Actualizando… se reiniciará sola"
+
+#: contents/ui/components/UpdateBanner.qml contents/ui/config/UpdateRow.qml
+msgid "The update failed"
+msgstr "Falló la actualización"
+
+#: contents/ui/components/UpdateBanner.qml contents/ui/config/UpdateRow.qml
+msgid "Version %1 is available"
+msgstr "La versión %1 está disponible"
+
+#: contents/ui/components/UpdateBanner.qml contents/ui/config/UpdateRow.qml
+msgid "View"
+msgstr "Ver"
+
+#: contents/ui/components/UpdateBanner.qml contents/ui/config/UpdateRow.qml
+msgid "Retry"
+msgstr "Reintentar"
+
+#: contents/ui/components/UpdateBanner.qml contents/ui/config/UpdateRow.qml
+msgid "Update"
+msgstr "Actualizar"
+
+#: contents/ui/components/UpdateBanner.qml contents/ui/config/UpdateRow.qml
+msgid "Version %1"
+msgstr "Versión %1"
+
+#: contents/ui/components/UpdateBanner.qml contents/ui/config/UpdateRow.qml
+msgid "Checking for updates…"
+msgstr "Buscando actualizaciones…"
+
+#: contents/ui/components/UpdateBanner.qml contents/ui/config/UpdateRow.qml
+msgid "Could not check for updates"
+msgstr "No se pudo comprobar si hay actualizaciones"
+
+#: contents/ui/components/UpdateBanner.qml contents/ui/config/UpdateRow.qml
+msgid "Up to date"
+msgstr "Al día"
+
+#: contents/ui/components/UpdateBanner.qml contents/ui/config/UpdateRow.qml
+msgid "Check for updates"
+msgstr "Buscar actualizaciones"
+
+#: windows
+msgid "Open"
+msgstr "Abrir"
+
+#: windows
+msgid "Start with Windows"
+msgstr "Iniciar con Windows"
+
+#: windows
+msgid "Quit"
+msgstr "Salir"
 
 #~ msgid "Refresh all providers"
 #~ msgstr "Actualizar todos los proveedores"

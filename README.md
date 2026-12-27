@@ -8,6 +8,10 @@ Un widget para el panel de **KDE Plasma 6** que te muestra, en vivo, cuánta cuo
 [![UI: CC-BY-SA 4.0](https://img.shields.io/badge/ui_assets-CC--BY--SA_4.0-green.svg)](NOTICE)
 [![Plasma 6](https://img.shields.io/badge/Plasma-6-1d99f3.svg)](https://kde.org/plasma-desktop)
 
+> **¿Usas Windows?** Hay una versión con icono en la bandeja del sistema y el mismo popup:
+> [windows/README.md](windows/README.md). El resto de este documento es para KDE Plasma,
+> salvo la instalación rápida.
+
 ---
 
 ## ¿Qué es esto?
@@ -51,7 +55,40 @@ El widget usa los **tokens semánticos de Kirigami** (los mismos que usan las ap
 
 ---
 
-## Instalación
+## Instalación rápida
+
+**Linux** (Plasma 6, sin `sudo`)
+
+```bash
+curl -fsSL https://github.com/Mfarro1522/kde-ai-usage-visualizer/releases/latest/download/install.sh | bash
+```
+
+**Windows 10/11** (PowerShell, sin permisos de administrador)
+
+```powershell
+curl.exe -fsSL https://github.com/Mfarro1522/kde-ai-usage-visualizer/releases/latest/download/install.ps1 | Out-String | iex
+```
+
+Descarga la última versión ya compilada, verifica su SHA-256 y la instala para tu usuario. En Linux,
+si el paquete no es compatible con el Qt de tu distro, compila desde el código.
+
+### Actualizar
+
+Cuando hay una versión nueva, el popup muestra un aviso con el botón **Actualizar**. También está en
+Configurar → Proveedores, al final. El botón descarga, verifica, instala y reinicia el widget (en KDE,
+el panel desaparece un par de segundos). Nada se instala sin que lo pulses.
+
+Si instalaste con `--system` o compilando, el botón dice **Ver** y abre la página de versiones.
+
+### Desinstalar
+
+```bash
+curl -fsSL https://github.com/Mfarro1522/kde-ai-usage-visualizer/releases/latest/download/install.sh | bash -s -- --uninstall
+```
+
+En Windows, ejecuta `uninstall.ps1` desde `%LOCALAPPDATA%\Programs\KDE AI Usage Visualizer`.
+
+## Instalación desde el código
 
 ### Lo rápido (cualquier distro con Plasma 6)
 
@@ -130,7 +167,7 @@ Acá va lo que necesitás tener listo para que cada proveedor aparezca en el wid
 
 ## Privacidad y datos
 
-Esto es importante: el widget habla **directo** con cada proveedor de IA. No hay servidor intermedio, no hay telemetría, no hay analytics. Lo único que sale de tu máquina son pedidos HTTPS a las APIs de los servicios que vos mismo configuraste, llevando tus propias credenciales para pedir **tu propia** cuota.
+Esto es importante: el widget habla **directo** con cada proveedor de IA. No hay servidor intermedio, no hay telemetría, no hay analytics. Lo único que sale de tu máquina son pedidos HTTPS a las APIs de los servicios que vos mismo configuraste, llevando tus propias credenciales para pedir **tu propia** cuota, y la consulta de versión nueva a GitHub.
 
 ### ¿Dónde queda cada cosa?
 
@@ -146,6 +183,9 @@ Esto es importante: el widget habla **directo** con cada proveedor de IA. No hay
 - **Z.ai, MiniMax, OpenCode**: HTTPS directo, **sin proxy del sistema** para los pedidos con credenciales, **no se siguen redirects**.
 - **Codex, Claude**: subproceso JSON-RPC / PTY — el widget no hace pedidos de red, habla con la CLI local.
 - **Antigravity**: HTTPS solo a `127.0.0.1:<puerto>` (el language server local). La verificación de TLS está relajada porque ese server usa un certificado self-signed en loopback.
+
+- **Actualizaciones**: una consulta diaria a `github.com` para saber cuál es la última versión. No
+  lleva ningún dato tuyo ni del widget, aparte de tu IP como en cualquier visita.
 
 ### Cosas a tener en cuenta
 
@@ -209,7 +249,7 @@ Después hay una sección **Avanzado** (plegable) con paletas, anchos, espesores
 - Última opción: `./scripts/uninstall.sh --all && ./scripts/install.sh --system`.
   Sin `QML_IMPORT_PATH`, sin drop-ins, sin nada que configurar.
 
-## Actualizar a la última versión
+## Actualizar una instalación hecha desde el código
 
 `./scripts/install-update.sh` recompila e instala lo que esté en tu árbol local
 (no descarga nada). Para instalar **la última versión publicada** en un paso:
@@ -231,7 +271,7 @@ sigue instalando desde el árbol local.
 
 **Codex se cierra enseguida**
 - Hacé `codex login` y comprobá que exista `~/.codex/auth.json`.
-- Probá `codex -s read-only -a untrusted app-server` manualmente — si escupe JSON, el widget debería andar.
+- Probá `codex -s read-only app-server` manualmente — si escupe JSON, el widget debería andar.
 
 **Antigravity no muestra datos**
 - Verificá que esté corriendo: `ps -ax | grep language_server`.
@@ -253,7 +293,7 @@ sigue instalando desde el árbol local.
 No. Necesita Plasma 6 + Qt 6.5+.
 
 **¿Manda mis datos de uso a algún lado?**
-No. No hay analytics, ni crash reporting, ni telemetría. Lo único que sale son pedidos a los proveedores de IA, llevando tus propias credenciales para pedir tu propia cuota.
+No. No hay analytics, ni crash reporting, ni telemetría. Lo único que sale son pedidos a los proveedores de IA, llevando tus propias credenciales para pedir tu propia cuota, y una consulta diaria a GitHub para saber si hay versión nueva.
 
 **¿Están seguras mis API keys?**
 Se guardan con permisos `0600` (sólo vos podés leerlas). **No** están en KWallet todavía.
@@ -270,6 +310,9 @@ No. Los logos son marcas de sus dueños y se usan sólo para identificar al prov
 ---
 
 ## Contribuir
+
+Este repo contiene la versión de KDE y la de Windows. Antes de cambiar código, lee
+[AGENTS.md](AGENTS.md): dice qué archivos afectan a cada una y cómo probarlas.
 
 Issues y PRs en <https://github.com/Mfarro1522/kde-ai-usage-visualizer>.
 

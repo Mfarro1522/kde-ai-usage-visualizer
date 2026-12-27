@@ -266,7 +266,10 @@ void ClaudeProvider::onProcessExited(int) {
     m_debounce.stop();
     m_timeout.stop();
     if (m_fetching && state() == ProviderState::Loading)
-        fail(tr("Claude exited before usage data"));
+        // Trusting a folder is the user's decision, so we only explain it.
+        fail(m_stripped.contains(QLatin1String("trusted"))
+                 ? tr("Run `claude` once in your home folder and trust it")
+                 : tr("Claude exited before usage data"));
     cleanup();
     m_fetching = false;
 }

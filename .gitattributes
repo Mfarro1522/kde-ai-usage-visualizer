@@ -1,0 +1,5 @@
+# LF everywhere: the shell scripts must run on Linux even when the repository
+# was cloned or edited on Windows.
+* text=auto eol=lf
+*.png binary
+*.ico binary

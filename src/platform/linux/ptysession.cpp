@@ -1,4 +1,4 @@
-#include "ptysession.h"
+#include "../../ptysession.h"
 
 #include <QSocketNotifier>
 #include <QDebug>

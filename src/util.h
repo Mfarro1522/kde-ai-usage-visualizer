@@ -8,50 +8,18 @@
 #include <QDateTime>
 #include <QFileInfo>
 
-#include <sys/stat.h>
-#include <unistd.h>
+#include "platform/platform.h"
 
-/// Checks that an executable is safe to run: must be a regular file owned by
-/// the current user or root, not writable by group/other, and its parent
-/// directory must also not be writable by group/other. Mitigates PATH
-/// hijacking from world-writable directories on shared systems.
-inline bool isExecutableSafe(const QString &path) {
-    const QByteArray bytes = path.toLocal8Bit();
-    struct stat st;
-    if (::stat(bytes.constData(), &st) != 0)
-        return false;
-    if (!S_ISREG(st.st_mode))
-        return false;
-    // Must be owned by current user or root
-    if (st.st_uid != ::getuid() && st.st_uid != 0)
-        return false;
-    // File must not be writable by group or other
-    if (st.st_mode & (S_IWGRP | S_IWOTH))
-        return false;
-    // Parent directory must not be writable by group or other
-    QFileInfo fi(path);
-    const QByteArray parentBytes = fi.dir().absolutePath().toLocal8Bit();
-    struct stat parentSt;
-    if (::stat(parentBytes.constData(), &parentSt) != 0)
-        return false;
-    if (parentSt.st_mode & (S_IWGRP | S_IWOTH))
-        return false;
-    return true;
-}
-
+/// Locate a CLI on PATH, then in `extraDirs` and the per-OS fallback directories.
+/// Rejects anything Platform::isExecutableSafe() does not trust.
 inline QString findExecutableExtra(const QString &name, const QStringList &extraDirs = {}) {
     QString p = QStandardPaths::findExecutable(name);
-    if (!p.isEmpty() && isExecutableSafe(p))
+    if (!p.isEmpty() && Platform::isExecutableSafe(p))
         return p;
     QStringList dirs = extraDirs;
-    dirs << (QDir::homePath() + "/.local/bin")
-         << (QDir::homePath() + "/.npm-global/bin")
-         << (QDir::homePath() + "/.npm/bin")
-         << (QDir::homePath() + "/.opencode/bin")
-         << QStringLiteral("/usr/local/bin")
-         << QStringLiteral("/opt/homebrew/bin");
+    dirs << Platform::extraExecutableDirs();
     QString found = QStandardPaths::findExecutable(name, dirs);
-    if (!found.isEmpty() && isExecutableSafe(found))
+    if (!found.isEmpty() && Platform::isExecutableSafe(found))
         return found;
     return {};
 }

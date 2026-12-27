@@ -6,16 +6,13 @@
 #include <QJsonObject>
 #include <QTimer>
 
-QT_BEGIN_NAMESPACE
-class QProcess;
-QT_END_NAMESPACE
-
 /// Antigravity — local language_server / `agy` probe (no external auth).
 ///
 /// SECURITY NOTE: this provider reads the CSRF token from `ps` output, which
 /// is visible to all local users by default on Linux. On shared systems,
 /// enable `hidepid=2` on `/proc` (e.g. `mount -o remount,hidepid=2 /proc`)
-/// to prevent other users from reading the token.
+/// to prevent other users from reading the token. Windows only exposes command
+/// lines to the same user and administrators.
 class AntigravityProvider : public Provider {
     Q_OBJECT
 public:
@@ -46,11 +43,10 @@ private:
     bool applyUserStatus(const QJsonObject &root);
     void fail(const QString &msg);
     ProcessInfo parseProcessLine(const QString &line);
-    QList<int> parseLsofOutput(const QString &output);
 
     QNetworkAccessManager m_nam;
     QNetworkReply *m_activeReply = nullptr;
     QTimer m_timeout;
-    QProcess *m_availProbe = nullptr;
+    bool m_availProbing = false;
     bool m_fetching = false;
 };

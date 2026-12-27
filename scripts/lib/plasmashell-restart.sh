@@ -2,12 +2,14 @@
 # Shared plasmashell restart + QML import-path plumbing (ARQ-04c).
 #
 # Single source of truth for the logic that install.sh and install-update.sh
-# had each duplicated (and already diverging). Source this file:
+# had each duplicated (and already diverging). Also shipped inside the release
+# package for the curl installer (install.sh in the repository root). Source it:
 #
 #   source "$(dirname "${BASH_SOURCE[0]}")/lib/plasmashell-restart.sh"
 #
 # Exports:
 #   is_graphical_session            — true when a display session is available.
+#   write_session_env               — QML import path for future logins.
 #   write_qml_dropin <qml_base>     — write the systemd user drop-in (idempotent).
 #   restart_plasmashell_with_qml <qml_base>
 #                                   — write drop-in (if any) + bounce plasmashell
@@ -15,6 +17,32 @@
 
 is_graphical_session() {
   [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]
+}
+
+write_session_env() {
+  # Plasma finds plasmoids under ~/.local/share automatically. The QML module
+  # under ~/.local/lib/qt6/qml needs an import path for the session — both
+  # ~/.config/environment.d/ (sourced by plasma-session) and
+  # ~/.config/plasma-workspace/env/ (sourced by startplasma-*) are written so
+  # either entry point works. The systemd drop-in for plasmashell.service
+  # is created separately, below, when we restart it.
+  mkdir -p "${HOME}/.config/environment.d" "${HOME}/.config/plasma-workspace/env"
+  cat > "${HOME}/.config/environment.d/qml-aiusage.conf" <<EOF
+QML_IMPORT_PATH=\${HOME}/.local/lib/qt6/qml:\${HOME}/.local/lib64/qt6/qml
+QML2_IMPORT_PATH=\${HOME}/.local/lib/qt6/qml:\${HOME}/.local/lib64/qt6/qml
+EOF
+  chmod 600 "${HOME}/.config/environment.d/qml-aiusage.conf"
+  cat > "${HOME}/.config/plasma-workspace/env/qml-aiusage.sh" <<'EOF'
+#!/bin/sh
+for d in "${HOME}/.local/lib/qt6/qml" "${HOME}/.local/lib64/qt6/qml"; do
+  if [ -d "$d" ]; then
+    export QML_IMPORT_PATH="${d}${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+    export QML2_IMPORT_PATH="${d}${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+  fi
+done
+EOF
+  chmod 700 "${HOME}/.config/plasma-workspace/env/qml-aiusage.sh"
+  echo "==> Wrote QML import path helpers for user session"
 }
 
 # Write the systemd user override that makes QML_IMPORT_PATH visible to
