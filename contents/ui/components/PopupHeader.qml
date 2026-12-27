@@ -57,7 +57,7 @@ ColumnLayout {
         if (f.dataCount > 0) {
             bits.push(root.ageText)
             if (f.partial) {
-                if (f.anyError) bits.push(i18nc("partial sync", "1 failed", "%1 failed", f.errorCount))
+                if (f.anyError) bits.push(i18ncp("partial sync", "1 failed", "%1 failed", f.errorCount))
                 else if (f.anyLoading) bits.push(i18n("syncing…"))
                 else bits.push(i18nc("not all providers have data", "partial"))
             }

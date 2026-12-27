@@ -5,12 +5,19 @@
 #include <QString>
 #include <QStringList>
 
-/// Minimal PTY session (Linux) for CLI TUI tools like `claude`.
+struct PtySessionPrivate; // Windows only
+
+/// Minimal PTY session for CLI TUI tools like `claude`.
+///
+/// Implemented once per OS: src/platform/linux/ptysession.cpp (openpty/fork) and
+/// src/platform/windows/ptysession.cpp (ConPTY).
 class PtySession : public QObject {
     Q_OBJECT
 public:
     explicit PtySession(QObject *parent = nullptr);
     ~PtySession() override;
+    PtySession(const PtySession &) = delete;
+    PtySession &operator=(const PtySession &) = delete;
 
     bool start(const QString &program, const QStringList &args = {});
     void write(const QByteArray &data);
@@ -27,7 +34,10 @@ private:
     void onReadyRead();
     void onChildExited();
 
-    int m_masterFd = -1;
     int m_childPid = -1;
+    // Linux backend
+    int m_masterFd = -1;
     class QSocketNotifier *m_readNotifier = nullptr;
+    // Windows backend
+    PtySessionPrivate *d = nullptr;
 };

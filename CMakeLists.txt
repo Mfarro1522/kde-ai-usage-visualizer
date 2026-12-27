@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 # KDE AI Usage Visualizer — Plasma 6 plasmoid for AI coding-plan quotas
-project(kde-ai-usage-visualizer VERSION 0.4.0 LANGUAGES CXX)
+project(kde-ai-usage-visualizer VERSION 0.5.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,6 +11,21 @@ set(CMAKE_AUTOMOC ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Network Qml Quick Svg)
 # Qt6::Test is optional — tests are skipped silently if unavailable.
 find_package(Qt6Test QUIET)
+
+include(cmake/AiusageSources.cmake)
+
+# ── Windows: tray application ──────────────────────────────────────────────
+# Same backend (src/) and same QML components (contents/ui), different host.
+# Nothing below this block runs on Windows, and nothing in windows/ is built on
+# Linux. See AGENTS.md.
+if(WIN32)
+    add_subdirectory(windows)
+    if(Qt6Test_FOUND)
+        enable_testing()
+        add_subdirectory(tests)
+    endif()
+    return()
+endif()
 
 # ── ECM / KDE install dirs (optional; fall back to XDG-ish paths) ──────────
 find_package(ECM QUIET NO_MODULE)

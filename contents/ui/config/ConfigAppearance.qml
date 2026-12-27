@@ -47,6 +47,10 @@ Item {
 
     readonly property var familyKeys: ColorThemes.familyList()
 
+    // The Windows tray icon has a fixed size and no text next to it, so the
+    // options about width, thickness and labels only apply to a Plasma panel.
+    readonly property bool panelHost: Qt.platform.os !== "windows"
+
     function indexOfValue(model, value) {
         for (let i = 0; i < model.length; ++i)
             if (model[i].value === value) return i
@@ -157,14 +161,14 @@ Item {
     readonly property var panelShapeModel: [
         { text: i18n("Bar"),  value: "bar" },
         { text: i18n("Ring"), value: "circle" },
-        { text: i18n("Icon (percent in tooltip)"), value: "minimal" }
+        { text: page.panelHost ? i18n("Icon (percent in tooltip)") : i18n("Number"), value: "minimal" }
     ]
     readonly property var densityModel: [
         { text: i18n("Comfortable"), value: "comfortable" },
         { text: i18n("Compact"), value: "compact" }
     ]
     readonly property var logoThemeModel: [
-        { text: i18n("Automatic (follow KDE)"), value: "auto" },
+        { text: page.panelHost ? i18n("Automatic (follow KDE)") : i18n("Automatic (follow Windows)"), value: "auto" },
         { text: i18n("Light theme"), value: "light" },
         { text: i18n("Dark theme"), value: "dark" }
     ]
@@ -248,7 +252,7 @@ Item {
             }
         }
 
-        Label { text: i18n("Panel shape"); opacity: 0.7 }
+        Label { text: page.panelHost ? i18n("Panel shape") : i18n("Tray icon"); opacity: 0.7 }
         ComboBox {
             id: panelShapeBox
             Layout.fillWidth: true
@@ -291,12 +295,13 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             CheckBox {
+                visible: page.panelHost
                 text: i18n("Show percent")
                 checked: cfg_compact_show_percent
                 onToggled: cfg_compact_show_percent = checked
             }
             CheckBox {
-                text: i18n("Show icon")
+                text: page.panelHost ? i18n("Show icon") : i18n("Show the provider logo instead of the number")
                 checked: cfg_compact_show_icon
                 onToggled: cfg_compact_show_icon = checked
             }
@@ -304,6 +309,7 @@ Item {
 
         // Live preview using the real PanelQuotaIndicator.
         AppearancePreview {
+            visible: page.panelHost
             Layout.fillWidth: true
             compactStyle: cfg_compact_style || "bar"
             accent: {
@@ -346,7 +352,7 @@ Item {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 opacity: 0.7
-                text: i18n("Choose manually only if the KDE theme is detected incorrectly.")
+                text: i18n("Choose manually only if the theme is detected incorrectly.")
             }
             ComboBox {
                 id: logoThemeBox
@@ -471,89 +477,95 @@ Item {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             opacity: 0.7
-            text: i18n("All meters use your Plasma highlight color.")
+            text: i18n("All meters use the theme highlight color.")
         }
 
         Kirigami.Separator { Layout.fillWidth: true }
 
         // ── Panel ────────────────────────────────────────────────────
-        Kirigami.Heading { text: i18n("Panel widget"); level: 3 }
-
-        Label { text: i18n("Meter style"); opacity: 0.7 }
-        ComboBox {
-            id: compactStyleBox
+        ColumnLayout {
+            visible: page.panelHost
             Layout.fillWidth: true
-            model: page.styleModel
-            textRole: "text"
-            valueRole: "value"
-            Component.onCompleted: currentIndex = page.indexOfValue(model, cfg_compact_style || "bar")
-            onActivated: {
-                cfg_compact_style = currentValue
-                page.applyCompactStyleDefaults(currentValue)
+            spacing: advancedCol.spacing
+
+            Kirigami.Heading { text: i18n("Panel widget"); level: 3 }
+
+            Label { text: i18n("Meter style"); opacity: 0.7 }
+            ComboBox {
+                id: compactStyleBox
+                Layout.fillWidth: true
+                model: page.styleModel
+                textRole: "text"
+                valueRole: "value"
+                Component.onCompleted: currentIndex = page.indexOfValue(model, cfg_compact_style || "bar")
+                onActivated: {
+                    cfg_compact_style = currentValue
+                    page.applyCompactStyleDefaults(currentValue)
+                }
             }
-        }
 
-        CheckBox {
-            text: i18n("Show brand icon")
-            checked: cfg_compact_show_icon
-            onToggled: cfg_compact_show_icon = checked
-        }
-        CheckBox {
-            text: i18n("Show percent")
-            checked: cfg_compact_show_percent
-            onToggled: cfg_compact_show_percent = checked
-        }
-        CheckBox {
-            text: i18n("Show provider name")
-            checked: cfg_compact_show_name
-            onToggled: cfg_compact_show_name = checked
-        }
+            CheckBox {
+                text: i18n("Show brand icon")
+                checked: cfg_compact_show_icon
+                onToggled: cfg_compact_show_icon = checked
+            }
+            CheckBox {
+                text: i18n("Show percent")
+                checked: cfg_compact_show_percent
+                onToggled: cfg_compact_show_percent = checked
+            }
+            CheckBox {
+                text: i18n("Show provider name")
+                checked: cfg_compact_show_name
+                onToggled: cfg_compact_show_name = checked
+            }
 
-        CheckBox {
-            text: i18n("Adjust widget width automatically")
-            checked: cfg_compact_auto_width
-            onToggled: cfg_compact_auto_width = checked
-        }
+            CheckBox {
+                text: i18n("Adjust widget width automatically")
+                checked: cfg_compact_auto_width
+                onToggled: cfg_compact_auto_width = checked
+            }
 
-        Label {
-            text: cfg_compact_auto_width
-                  ? i18n("Widget width: automatic")
-                  : i18n("Widget width: %1 px", cfg_compact_width)
-            opacity: 0.7
-        }
-        Slider {
-            Layout.fillWidth: true
-            enabled: !cfg_compact_auto_width
-            from: 48; to: 280; stepSize: 4
-            value: cfg_compact_width
-            onMoved: cfg_compact_width = Math.round(value)
-        }
+            Label {
+                text: cfg_compact_auto_width
+                      ? i18n("Widget width: automatic")
+                      : i18n("Widget width: %1 px", cfg_compact_width)
+                opacity: 0.7
+            }
+            Slider {
+                Layout.fillWidth: true
+                enabled: !cfg_compact_auto_width
+                from: 48; to: 280; stepSize: 4
+                value: cfg_compact_width
+                onMoved: cfg_compact_width = Math.round(value)
+            }
 
-        Label { text: i18n("Bar thickness: %1 px", cfg_compact_bar_height); opacity: 0.7 }
-        Slider {
-            Layout.fillWidth: true
-            from: 3; to: 14; stepSize: 1
-            value: cfg_compact_bar_height
-            onMoved: cfg_compact_bar_height = Math.round(value)
-        }
+            Label { text: i18n("Bar thickness: %1 px", cfg_compact_bar_height); opacity: 0.7 }
+            Slider {
+                Layout.fillWidth: true
+                from: 3; to: 14; stepSize: 1
+                value: cfg_compact_bar_height
+                onMoved: cfg_compact_bar_height = Math.round(value)
+            }
 
-        Label { text: i18n("Logo size: %1 px", cfg_compact_icon_size); opacity: 0.7 }
-        Slider {
-            Layout.fillWidth: true
-            from: 12; to: 32; stepSize: 1
-            value: cfg_compact_icon_size
-            onMoved: cfg_compact_icon_size = Math.round(value)
-        }
+            Label { text: i18n("Logo size: %1 px", cfg_compact_icon_size); opacity: 0.7 }
+            Slider {
+                Layout.fillWidth: true
+                from: 12; to: 32; stepSize: 1
+                value: cfg_compact_icon_size
+                onMoved: cfg_compact_icon_size = Math.round(value)
+            }
 
-        Label { text: i18n("Circle size: %1 px", cfg_compact_circle_size); opacity: 0.7 }
-        Slider {
-            Layout.fillWidth: true
-            from: 12; to: 36; stepSize: 1
-            value: cfg_compact_circle_size
-            onMoved: cfg_compact_circle_size = Math.round(value)
-        }
+            Label { text: i18n("Circle size: %1 px", cfg_compact_circle_size); opacity: 0.7 }
+            Slider {
+                Layout.fillWidth: true
+                from: 12; to: 36; stepSize: 1
+                value: cfg_compact_circle_size
+                onMoved: cfg_compact_circle_size = Math.round(value)
+            }
 
-        Kirigami.Separator { Layout.fillWidth: true }
+            Kirigami.Separator { Layout.fillWidth: true }
+        }
 
         Kirigami.Heading { text: i18n("Popup (on click)"); level: 3 }
 
@@ -602,8 +614,9 @@ Item {
             onMoved: cfg_card_radius = Math.round(value)
         }
 
-        Label { text: i18n("ASCII meter width: %1 cells", cfg_ascii_width); opacity: 0.7 }
+        Label { visible: page.panelHost; text: i18n("ASCII meter width: %1 cells", cfg_ascii_width); opacity: 0.7 }
         Slider {
+            visible: page.panelHost
             Layout.fillWidth: true
             from: 6; to: 24; stepSize: 1
             value: cfg_ascii_width

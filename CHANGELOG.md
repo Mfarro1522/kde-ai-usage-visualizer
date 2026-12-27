@@ -8,6 +8,39 @@ For the publication roadmap across phases, see [docs/PLAN_PUBLICACION.md](docs/P
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-27
+
+### Added — Windows
+- **Windows 10/11 tray application** (`windows/`) in the same repository, sharing
+  the providers, popup, settings pages and translations with the plasmoid. See
+  [windows/README.md](windows/README.md).
+- `src/platform/`: one interface with a Linux and a Windows implementation for
+  everything OS-specific (executable checks, credential storage, process and port
+  discovery, PTY).
+- `PopupContent.qml`: the popup body, extracted from `main.qml` so that both hosts
+  use the same file.
+- `test_shim`, which runs on Linux too and fails when shared QML uses something the
+  Windows build does not have.
+- [AGENTS.md](AGENTS.md), with what each path affects and how to verify it.
+
+### Added — Installation and updates
+- **One-line installers** for Linux (`install.sh`) and Windows (`install.ps1`) that
+  download a prebuilt package from GitHub Releases and verify its SHA-256. On Linux
+  they fall back to building from source when the distro's Qt does not match.
+- **Update button** in the popup and in the settings page, on both systems. It
+  appears when there is a newer release, which is checked once a day; nothing is
+  installed without pressing it.
+- GitHub Actions: `ci.yml` builds and tests both systems, and `release.yml`
+  publishes a version when a `vX.Y.Z` tag is pushed.
+
+### Fixed
+- **Codex** exited immediately with Codex CLI 0.180, which no longer accepts
+  `-a untrusted`. The flag was not needed and is gone.
+- The popup header said "1 failed" regardless of how many providers failed.
+- Claude now explains what to do when the CLI refuses to start in an untrusted
+  folder.
+- Completed the Spanish translation.
+
 ### Added — UI/UX redesign (Phases 0–8 of PLAN_REDISENO_UI_KDE.md)
 - **Adaptive panel indicator** (`PanelQuotaIndicator`) showing the *tightest*
   limit of the selected provider, with the percentage integrated inside the

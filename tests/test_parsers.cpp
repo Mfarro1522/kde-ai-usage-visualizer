@@ -9,6 +9,7 @@
 // Copyright (c) 2026 mauri (Mfarro1522)
 
 #include <QtTest/QtTest>
+#include <QStandardPaths>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -202,6 +203,9 @@ void TestParsers::minimaxClampsNegativeRemaining() {
 // ~/.local/share/aiusage — without this, ctest would mutate the developer's
 // own credentials/cache (ARQ-12 / S-05).
 int main(int argc, char **argv) {
+#ifdef Q_OS_WIN
+    QStandardPaths::setTestModeEnabled(true); // XDG_* has no effect there
+#endif
     qputenv("XDG_CONFIG_HOME", "/tmp/aiusage-test-config");
     qputenv("XDG_DATA_HOME", "/tmp/aiusage-test-data");
     QCoreApplication app(argc, argv);

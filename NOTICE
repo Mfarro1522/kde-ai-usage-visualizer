@@ -1,7 +1,7 @@
 KDE AI Usage Visualizer
 =======================
 
-A Plasma 6 panel widget that visualizes AI coding-plan quotas.
+A Plasma 6 panel widget and Windows tray app that visualizes AI coding-plan quotas.
 Copyright © 2026 mauri (Mfarro1522)
 
 
@@ -20,7 +20,7 @@ See [LICENSE](LICENSE) for the full text.
 
 Visual assets created for this project — theme palettes, custom UI
 artwork, future project icons, color definitions and any original
-graphic inside `contents/` or `resources/` that is NOT a third-party
+graphic inside `contents/`, `resources/` or `windows/icons/` that is NOT a third-party
 brand logo — are licensed under the Creative Commons
 Attribution-ShareAlike 4.0 International License (CC-BY-SA 4.0).
 

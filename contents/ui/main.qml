@@ -225,87 +225,29 @@ PlasmoidItem {
         // No solid background here — Plasma draws the native translucent
         // Breeze dialog/panel chrome behind fullRepresentation.
 
-        ColumnLayout {
+        // Shared with the Windows tray app — edit PopupContent.qml, not here.
+        PopupContent {
             id: contentColumn
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: expandedView.outerPad
-            spacing: expandedView.dense ? 6 : 10
 
-            // ── Popup header (Fase 3): title + aggregate sync-health subtitle ──
-            PopupHeader {
-                visible: cfg.expanded_show_header !== false
-                Layout.fillWidth: true
-                enabledProviders: ProviderRegistry.enabledProviders
-                refreshing: ProviderRegistry.refreshBusy
-                showTitle: true
-                onRefreshRequested: ProviderRegistry.refreshAll()
+            cfg: root.cfg
+            selectedProvider: root.selectedProvider
+            logoTheme: root.logoTheme
+            accentFor: (provider, index) => root.accentFor(provider, index)
+            enabledIndexOf: (name) => root.enabledIndexOf(name)
+            onProviderSelected: (name) => {
+                root.selectedProvider = name
+                // plasmoid config — does NOT trigger SecureSettings's
+                // QFileSystemWatcher (which watches ~/.config/aiusage/),
+                // so no infinite loop. cfg lives in desktop-appletsrc.
+                cfg.selected_provider = name
             }
-
-            // ── Critical limit summary (Fase 3): "which quota is tightest?" ──
-            CriticalLimitSummary {
-                Layout.fillWidth: true
-                enabledProviders: ProviderRegistry.enabledProviders
-                onConfigureRequested: {
-                    const action = Plasmoid.internalAction("configure")
-                    if (action) action.trigger()
-                }
-            }
-
-            // One focused provider at a time. The selector also drives the
-            // compact panel representation.
-            ColumnLayout {
-                Layout.fillWidth: true
-                visible: ProviderRegistry.enabledProviders.length > 0
-                spacing: expandedView.dense ? 6 : 10
-
-                ProviderSelector {
-                    id: providerSelector
-                    Layout.fillWidth: true
-                    // Explicit height so ColumnLayout never collapses it to 0
-                    // even if Flickable.implicitHeight is delayed (Bug A).
-                    Layout.preferredHeight: implicitHeight > 0 ? implicitHeight : 36
-                    Layout.minimumHeight: Layout.preferredHeight
-                    providers: ProviderRegistry.enabledProviders
-                    selectedName: root.selectedProvider
-                    logoTheme: root.logoTheme
-                    accentFor: (provider, index) => root.accentFor(provider, index)
-                    onSelected: (name) => {
-                        root.selectedProvider = name
-                        // plasmoid config — does NOT trigger SecureSettings's
-                        // QFileSystemWatcher (which watches ~/.config/aiusage/),
-                        // so no infinite loop. cfg lives in desktop-appletsrc.
-                        cfg.selected_provider = name
-                    }
-                }
-
-                ProviderDetail {
-                    Layout.fillWidth: true
-                    provider: ProviderRegistry.providerByName(root.selectedProvider)
-                    accent: root.accentFor(provider, root.enabledIndexOf(root.selectedProvider))
-                    dense: expandedView.dense
-                    showResets: cfg.expanded_show_resets !== false
-                    refreshing: ProviderRegistry.refreshBusy
-                }
-            }
-
-            // ── Footer (Fase 5): native action bar + recovery state ───────
-            // PopupFooter keeps native button interaction/accessibility while
-            // using theme-derived translucent surfaces for this glass popup.
-            PopupFooter {
-                Layout.fillWidth: true
-                visible: cfg.expanded_show_footer !== false
-                         || ProviderRegistry.enabledProviders.length === 0
-                refreshing: ProviderRegistry.refreshBusy
-                noProviders: ProviderRegistry.enabledProviders.length === 0
-                onRefreshRequested: ProviderRegistry.refreshAll()
-                onRecoverRequested: ProviderRegistry.recoverQuotas()
-                onConfigureRequested: {
-                    const action = Plasmoid.internalAction("configure")
-                    if (action)
-                        action.trigger()
-                }
+            onConfigureRequested: {
+                const action = Plasmoid.internalAction("configure")
+                if (action) action.trigger()
             }
         }
     }

@@ -1,13 +1,9 @@
 #pragma once
 
 #include <QSettings>
-#include <QFile>
-#include <QDir>
 #include <QFileInfo>
 
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <unistd.h>
+#include "platform/platform.h"
 
 /// Secure credential storage for the plasmoid.
 ///
@@ -18,33 +14,22 @@
 /// Instead, this file provides free-standing functions that create a
 /// QSettings, perform the read/write, destroy it, and THEN chmod the file
 /// to 0600. The directory is also locked to 0700.
+///
+/// Where the file lives and how a secret is encoded in it is decided by
+/// Platform (0600 file on Linux, DPAPI-encrypted values on Windows).
 namespace SecureSettings {
 
 /// Returns the path to the credential config file.
 inline QString path() {
-    QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
-    return s.fileName();
+    return Platform::openCredentialStore()->fileName();
 }
 
-/// Chmod the config file to 0600 and its parent dir to 0700.
+/// Pin owner-only permissions on the config file and its parent dir.
 /// Call AFTER any QSettings object that touched the file is destroyed.
 inline void lockdown() {
     const QString p = path();
-    if (p.isEmpty()) return;
-
-    // Directory: rwx------
-    QFileInfo fi(p);
-    QDir dir = fi.dir();
-    if (dir.exists()) {
-        QFile d(dir.absolutePath());
-        d.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-    }
-
-    // File: rw-------
-    QFile f(p);
-    if (f.exists())
-        f.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+    if (!p.isEmpty())
+        Platform::lockdownFile(p);
 }
 
 /// Create (if needed) and lock the file to 0600 + its dir to 0700 BEFORE any
@@ -54,48 +39,26 @@ inline void lockdown() {
 inline void ensureLockedFile() {
     const QString p = path();
     if (p.isEmpty()) return;
-    const QString dirPath = QFileInfo(p).absolutePath();
-    QDir().mkpath(dirPath);
-    const QByteArray dirBytes = QFile::encodeName(dirPath);
-    ::chmod(dirBytes.constData(), 0700);
-    const QByteArray fileBytes = QFile::encodeName(p);
-    // O_CREAT|O_WRONLY with mode 0600: creates the file locked if absent,
-    // or opens the existing one without changing content. fchmod then pins
-    // 0600 even if the file pre-existed with looser bits.
-    int fd = ::open(fileBytes.constData(), O_CREAT | O_WRONLY, 0600);
-    if (fd >= 0) {
-        ::fchmod(fd, 0600);
-        ::close(fd);
-    }
+    Platform::ensurePrivateDir(QFileInfo(p).absolutePath());
+    Platform::ensurePrivateFile(p);
 }
 
 /// Read a value from the credential config.
-inline QString value(const QString &key) {
-    QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
-    return s.value(key).toString();
+inline QString value(const QString &key, const QString &defaultValue = {}) {
+    const auto s = Platform::openCredentialStore();
+    return Platform::unprotectSecret(s->value(key, defaultValue).toString());
 }
 
-/// Read a value with a default.
-inline QString value(const QString &key, const QString &defaultValue) {
-        QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                    QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
-        return s.value(key, defaultValue).toString();
-    }
-
-    /// Read a bool value with a default.
-    inline bool valueBool(const QString &key, bool defaultValue = true) {
-        QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                    QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
-        return s.value(key, defaultValue).toBool();
-    }
+/// Read a bool value with a default.
+inline bool valueBool(const QString &key, bool defaultValue = true) {
+    return Platform::openCredentialStore()->value(key, defaultValue).toBool();
+}
 
 /// Check if a key exists.
 inline bool contains(const QString &key) {
-    QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
-    s.sync();
-    return s.contains(key);
+    const auto s = Platform::openCredentialStore();
+    s->sync();
+    return s->contains(key);
 }
 
 /// Write a value, leaving the file locked at 0600.
@@ -105,10 +68,9 @@ inline bool contains(const QString &key) {
 inline void setValue(const QString &key, const QString &value) {
     ensureLockedFile();
     {
-        QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                    QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
-        s.setValue(key, value);
-        s.sync();
+        const auto s = Platform::openCredentialStore();
+        s->setValue(key, Platform::protectSecret(value));
+        s->sync();
     } // QSettings fully destroyed here
     lockdown();
 }
@@ -117,10 +79,9 @@ inline void setValue(const QString &key, const QString &value) {
 inline void setValue(const QString &key, bool value) {
     ensureLockedFile();
     {
-        QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                    QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
-        s.setValue(key, value);
-        s.sync();
+        const auto s = Platform::openCredentialStore();
+        s->setValue(key, value);
+        s->sync();
     }
     lockdown();
 }
@@ -130,9 +91,7 @@ inline void setValue(const QString &key, bool value) {
 /// write pre-locks it, so a redundant chmod here would only add noise per
 /// refresh cycle (~18 calls per refreshAll).
 inline void sync() {
-    QSettings s(QSettings::NativeFormat, QSettings::UserScope,
-                QStringLiteral("aiusage"), QStringLiteral("plasmoid"));
-    s.sync();
+    Platform::openCredentialStore()->sync();
 }
 
 } // namespace SecureSettings

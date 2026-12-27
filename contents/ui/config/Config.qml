@@ -76,7 +76,9 @@ Item {
                     Label {
                         Layout.fillWidth: true
                         font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-                        text: i18n("Credentials are stored with restrictive permissions (0600).")
+                        text: Qt.platform.os === "windows"
+                              ? i18n("Credentials are encrypted for your Windows account (DPAPI).")
+                              : i18n("Credentials are stored with restrictive permissions (0600).")
                         color: Kirigami.Theme.disabledTextColor
                         wrapMode: Text.WordWrap
                     }
@@ -145,6 +147,10 @@ Item {
                     ProviderRegistry.refreshAll()
                 }
             }
+
+            Kirigami.Separator { Layout.fillWidth: true }
+
+            UpdateRow { Layout.fillWidth: true }
         }
     }
 }

@@ -10,10 +10,7 @@
 #include <QJsonObject>
 #include <QJsonArray>
 
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <unistd.h>
-
+#include "platform/platform.h"
 #include "securesettings.h"
 
 Provider::Provider(const QString &name, QObject *parent)
@@ -282,13 +279,9 @@ void Provider::saveCachedSnapshot() const {
     // Lock perms before any content hits disk: same umask race as the
     // credential file (QFile::open with Truncate rewrites the inode under the
     // process umask, so a later setPermissions leaves a 0644 window). Pre-creating
-    // with O_CREAT|0600 means the truncated file keeps 0600 the whole time.
+    // it owner-only means the truncated file keeps 0600 the whole time.
     const QString p = cachePath();
-    int fd = ::open(QFile::encodeName(p).constData(), O_CREAT | O_WRONLY, 0600);
-    if (fd >= 0) {
-        ::fchmod(fd, 0600);
-        ::close(fd);
-    }
+    Platform::ensurePrivateFile(p);
 
     QFile f(p);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
