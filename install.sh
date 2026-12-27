@@ -126,8 +126,11 @@ from_source() { # version
 cmd_install() {
   local version="$1" source_build="$2" update="$3" pkg="" rc=0 current
   command -v plasmashell >/dev/null 2>&1 || die "KDE Plasma not found (plasmashell is missing)"
-  [[ "$(plasmashell --version 2>/dev/null)" =~ [[:space:]]([0-9]+)\. && "${BASH_REMATCH[1]}" -ge 6 ]] \
-    || die "KDE Plasma 6 is required"
+  # Without a display (SSH, a TTY) plasmashell cannot even print its version, so
+  # only a version that is known to be too old is an error.
+  if [[ "$(plasmashell --version 2>/dev/null || true)" =~ [[:space:]]([0-9]+)\. ]]; then
+    [[ "${BASH_REMATCH[1]}" -ge 6 ]] || die "KDE Plasma 6 is required (found ${BASH_REMATCH[1]})"
+  fi
 
   [[ -n "$version" ]] || version="$(latest_version)"
   if [[ "$update" -eq 1 ]]; then

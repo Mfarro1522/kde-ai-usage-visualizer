@@ -87,7 +87,7 @@ jobs:
       - name: Install the package and open the widget
         run: |
           mkdir -p screenshots && chown tester screenshots
-          runuser -u tester -- env HOME=/home/tester XDG_RUNTIME_DIR= \
+          runuser -u tester -- env HOME=/home/tester \
             bash tests/installers/test-plasma.sh kde-ai-usage-visualizer-linux-x86_64.tar.gz screenshots
       - uses: actions/upload-artifact@v7
         if: always()

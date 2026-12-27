@@ -19,7 +19,7 @@ no()    { ! "$@"; }
 BIN="$WORK/bin"; mkdir -p "$BIN"
 stub() { printf '#!/usr/bin/env bash\n%s\n' "$2" > "$BIN/$1"; chmod +x "$BIN/$1"; }
 stub uname 'case "$1" in -s) echo Linux;; -m) echo x86_64;; esac'
-stub plasmashell 'echo "plasmashell 6.3.4"'
+stub plasmashell '[[ -n "${STUB_PLASMA=6.3.4}" ]] || exit 1; echo "plasmashell $STUB_PLASMA"'
 stub systemctl 'echo "$*" >> "$STUB_LOG"'
 stub kbuildsycoca6 ':'
 stub ldd '[[ -z "${STUB_BAD_QT:-}" ]] || echo "version Qt_6.99 not found"'
@@ -70,6 +70,10 @@ downloads() { grep -c "GET download/v$1/$ASSET" "$REL/log" || true; }
 head -c "$(($(wc -c < "$ROOT/install.sh") * 9 / 10))" "$ROOT/install.sh" | bash > /dev/null 2>&1 || true
 check "a truncated download changes nothing" no test -e "$HOME/.local"
 
+export STUB_PLASMA=5.27.11
+check "Plasma 5 is refused" no piped
+check "...without installing anything" no test -e "$HOME/.local"
+unset STUB_PLASMA
 check "installs when piped into bash" piped
 check "plasmoid and plugin are in place" version_is 1.0.0
 check "session environment is written" test -f "$HOME/.config/environment.d/qml-aiusage.conf"
@@ -84,6 +88,10 @@ check "update installs the new release" run --update
 check "...completely" version_is 1.10.0
 check "...removing files of the old version" no test -e "$PLASMOID/contents/only-in-1.0.0"
 check "...including the updater itself" grep -q "from 1.10.0" "$UPDATER/install.sh"
+
+export STUB_PLASMA=""
+check "installs without a display to ask Plasma its version" piped --version 1.10.0
+unset STUB_PLASMA
 
 echo 1.1.0 > "$REL/latest"
 check "an older latest release is ignored" run --update

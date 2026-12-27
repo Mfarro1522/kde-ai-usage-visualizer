@@ -14,6 +14,7 @@ SHOTS="$(readlink -f "$2")"
 ID="io.github.mfarro1522.aiusage"
 
 if [[ -z "${AIUSAGE_IN_SESSION:-}" ]]; then
+  XDG_RUNTIME_DIR="$(mktemp -d)"; export XDG_RUNTIME_DIR
   export AIUSAGE_IN_SESSION=1
   exec dbus-run-session -- xvfb-run -a -s "-screen 0 900x700x24" "$0" "$PACKAGE" "$SHOTS"
 fi
@@ -31,7 +32,7 @@ trap 'kill $server $viewer 2>/dev/null || true' EXIT
 for _ in {1..50}; do [[ -s "$rel/port" ]] && break; sleep 0.1; done
 export AIUSAGE_RELEASES_URL="http://127.0.0.1:$(<"$rel/port")/releases"
 # No plasmashell runs here, so there is nothing to restart.
-env -u DISPLAY QT_QPA_PLATFORM=offscreen bash < "$ROOT/install.sh"
+env -u DISPLAY bash < "$ROOT/install.sh"
 
 # The next check for updates must offer something, to see the banner.
 echo 99.0.0 > "$rel/latest"
