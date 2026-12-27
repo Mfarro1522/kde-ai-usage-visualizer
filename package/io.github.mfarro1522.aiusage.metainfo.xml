@@ -70,6 +70,13 @@
     <value key="KDE::irreversible">false</value>
   </custom>
   <releases>
+    <release version="0.5.0" type="stable" date="2026-12-27">
+      <description>
+        <p>Redesigned panel and popup, one-line installer, Update button,
+          fix for Codex CLI 0.180, and a Windows version.</p>
+      </description>
+      <url>https://github.com/mfarro1522/kde-ai-usage-visualizer/releases/tag/v0.5.0</url>
+    </release>
     <release version="0.4.0" type="stable" date="2026-07-28">
       <description>
         <p>Servable metric in %, update scripts with systemd-managed restart,

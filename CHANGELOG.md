@@ -8,6 +8,8 @@ For the publication roadmap across phases, see [docs/PLAN_PUBLICACION.md](docs/P
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-27
+
 ### Added — Windows
 - **Windows 10/11 tray application** (`windows/`) in the same repository, sharing
   the providers, popup, settings pages and translations with the plasmoid. See
