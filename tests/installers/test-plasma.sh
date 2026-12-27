@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install the built package with the real install.sh and open the widget in Plasma's
 # own applet hosts, under a virtual X server. CI only: it writes to $HOME and needs
-# plasma-desktop, plasma-sdk, xvfb, dbus, imagemagick, nodejs and curl.
+# plasma-desktop, plasma-sdk, xvfb, dbus, xdotool, imagemagick, nodejs and curl.
 #
 #   test-plasma.sh <package.tar.gz> <screenshot dir>
 set -euo pipefail
@@ -56,22 +56,29 @@ show() { # name, command...
   local name="$1" log="$SHOTS/$1.log"; shift
   "$@" > "$log" 2>&1 & viewer=$!
   sleep 12
+  if [[ "$name" == popup ]]; then
+    # plasmawindowed starts at 0,0 (there is no window manager) with the compact
+    # representation, which opens the popup on click.
+    import -window root "$SHOTS/compact.png"
+    xdotool mousemove 80 80 click 1
+    sleep 6
+  fi
   import -window root "$SHOTS/$name.png"
   kill -0 "$viewer" 2>/dev/null || fail "$name: the host exited"
   kill "$viewer"; wait "$viewer" 2>/dev/null || true
   echo "── $name ──"; cat "$log"
-  # Hosts keep running, and stay silent about it, when an applet cannot load.
-  ! grep -E "aiusage.*:[0-9]+|does not exist|Applet invalid|is not installed" "$log" || fail "$name: errors above"
+  # QML errors carry the path of the file, which contains the applet id.
+  ! grep -E "aiusage.*:[0-9]+|$ID.*(does not exist|invalid)|is not installed" "$log" || fail "$name: errors above"
 }
 
 # The compact representation, in a panel. The provider backend creates this file
 # the first time it runs, so it proves that the C++ plugin was loaded.
 rm -rf "$HOME/.config/aiusage"
-show panel plasmoidviewer -a "$ID" -f horizontal -l topedge -s 600x90
+show panel plasmoidviewer -a "$ID" -f horizontal -l topedge -s 800x400
 [[ -f "$HOME/.config/aiusage/plasmoid.conf" ]] || fail "panel: the plugin did not run"
 [[ "$(stat -c %a "$HOME/.config/aiusage/plasmoid.conf")" == 600 ]] || fail "plasmoid.conf is not 0600"
 
-# The popup, in a window of its own. PopupContent.qml asks for the latest release
+# The popup. PopupContent.qml asks for the latest release
 # when it is created, so the request proves that it was.
 : > "$rel/log"
 show popup plasmawindowed "$ID"
