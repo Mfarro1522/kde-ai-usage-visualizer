@@ -143,6 +143,9 @@ botón Actualizar ── UpdateManager ── Platform::runUpdater()   (el mismo
   la 0.180 rechaza `untrusted` y la CLI se cierra al instante.
 - **Claude**: la fuente principal es `~/.claude.json`. La terminal (PTY) solo es el respaldo
   cuando ese dato tiene más de 10 minutos.
+- **Memoria en Windows**: la app dibuja por CPU (`App::App`). Con Direct3D, el controlador gráfico suma
+  40 MB o más en cuanto se abre el popup. No uses en el QML compartido efectos que necesiten GPU
+  (`ShaderEffect`, `MultiEffect`, `layer.effect`): ahí no se verían.
 - **Ajustes**: en Plasma son otro proceso; en Windows, una ventana del mismo. No supongas
   ninguna de las dos cosas en código compartido.
 

@@ -10,8 +10,16 @@
 #include <QLocale>
 #include <QQmlContext>
 #include <QQuickStyle>
+#include <QQuickWindow>
+#include <QSGRendererInterface>
 
 App::App(const QString &settingsPath) {
+    // Draw with the CPU. Our windows are small and almost static, while a Direct3D
+    // device costs 40 MB or more of driver memory from the first popup until the
+    // process ends. QT_QUICK_BACKEND=rhi in the environment restores the GPU.
+    if (!qEnvironmentVariableIsSet("QT_QUICK_BACKEND"))
+        QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+
     // windows/style/AiusageBreeze, which falls back to Fusion for the controls
     // it does not define. Must precede any QML.
     QQuickStyle::setStyle(QStringLiteral("AiusageBreeze"));

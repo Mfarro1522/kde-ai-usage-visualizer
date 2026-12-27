@@ -8,6 +8,12 @@ For the publication roadmap across phases, see [docs/PLAN_PUBLICACION.md](docs/P
 
 ## [Unreleased]
 
+## [0.5.1] — 2026-12-27
+
+### Changed
+- **Windows:** the windows are drawn by the CPU instead of Direct3D. Memory after
+  opening the popup and the settings goes from about 120 MB to 30 MB.
+
 ## [0.5.0] — 2026-12-27
 
 ### Added — Windows

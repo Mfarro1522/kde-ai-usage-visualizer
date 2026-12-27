@@ -70,6 +70,12 @@
     <value key="KDE::irreversible">false</value>
   </custom>
   <releases>
+    <release version="0.5.1" type="stable" date="2026-12-27">
+      <description>
+        <p>Lower memory use on Windows. No changes in Plasma.</p>
+      </description>
+      <url>https://github.com/mfarro1522/kde-ai-usage-visualizer/releases/tag/v0.5.1</url>
+    </release>
     <release version="0.5.0" type="stable" date="2026-12-27">
       <description>
         <p>Redesigned panel and popup, one-line installer, Update button,
