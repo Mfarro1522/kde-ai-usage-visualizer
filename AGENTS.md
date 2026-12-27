@@ -85,6 +85,7 @@ ctest --test-dir build --output-on-failure
 | `shim_tests` | ambos | Que el QML compartido no use nada que falte en Windows |
 | `updatemanager_tests` | ambos | Comparación de versiones y respuestas de GitHub |
 | `tests/installers/test-install-sh.sh` | ambos (Git Bash) | `install.sh` de principio a fin, con un servidor falso |
+| `tests/installers/test-plasma.sh` | solo CI | El paquete se instala y el widget funciona en Plasma. Deja capturas en el artefacto `screenshots-plasma`: míralas al tocar QML |
 | `pty_tests`, `securesettings_tests` | ambos, con fuente distinta por sistema | La capa `Platform` y la terminal |
 | `windows_app_tests` | Windows | Carga la app real y falla con cualquier aviso de QML |
 
@@ -149,24 +150,15 @@ botón Actualizar ── UpdateManager ── Platform::runUpdater()   (el mismo
 
 Borra cada punto cuando lo compruebes. Si dejas algo sin probar, agrégalo aquí.
 
-**En Linux** — la separación en `src/platform/` y `PopupContent.qml` se hizo desde Windows
-(2026-12-27). Se comprobó la sintaxis de los archivos de Linux y la configuración de CMake,
-pero **nunca se compiló ni se ejecutó en Linux**. Antes de publicar:
-- [ ] Compila y pasan todos los tests (sección anterior).
-- [ ] El widget carga y el popup abre, cambia de proveedor y abre Configurar.
-- [ ] Ajustes → Apariencia se ve igual que antes, incluida la sección "Avanzado".
-- [ ] `~/.config/aiusage/plasmoid.conf` conserva las claves guardadas y los permisos `0600`.
-- [ ] Antigravity detecta el proceso y sus puertos (`ps` / `lsof` ahora en `platform_linux.cpp`).
-- [ ] `scripts/package-linux.sh` genera el paquete y `install.sh` lo instala (probado solo con comandos
-      simulados).
+**En Linux** — el código se separó en `src/platform/` desde Windows (2026-12-27). El CI compila, pasa
+los tests, instala el paquete con `install.sh` y abre el panel y el popup en Plasma 6 (Debian 13,
+X11 virtual). Falta en un escritorio de uso diario:
 - [ ] El botón **Actualizar** instala y `plasmashell` vuelve solo. Registro:
       `journalctl --user -u aiusage-update`.
-- [ ] `scripts/install.sh` sigue escribiendo el entorno (`write_session_env` se movió a `scripts/lib/`).
-
-**En GitHub**
-- [ ] `ci.yml` y `release.yml` nunca se han ejecutado.
-- [ ] El repositorio es privado: hasta que sea público y tenga una versión publicada, los comandos
-      `curl` y la consulta de actualizaciones responden 404.
+- [ ] Ajustes → Apariencia se ve igual que antes, incluida la sección "Avanzado".
+- [ ] `~/.config/aiusage/plasmoid.conf` conserva las claves guardadas al venir de la 0.4.0.
+- [ ] Antigravity detecta el proceso y sus puertos (`ps` / `lsof` ahora en `platform_linux.cpp`).
+- [ ] `scripts/install.sh` de principio a fin (`write_session_env` se movió a `scripts/lib/`).
 
 **En Windows**
 - [ ] Antigravity con la app abierta (probado: detección de procesos y puertos; falta la cuota real).
