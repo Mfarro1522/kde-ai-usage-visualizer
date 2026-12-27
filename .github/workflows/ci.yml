@@ -77,8 +77,8 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            git ca-certificates curl nodejs xvfb xauth dbus xdotool imagemagick fonts-noto-core \
-            plasma-workspace plasma-sdk breeze breeze-icon-theme qml6-module-org-kde-breeze
+            git ca-certificates curl nodejs xvfb xauth dbus imagemagick fonts-noto-core \
+            plasma-desktop plasma-workspace plasma-sdk breeze breeze-icon-theme
           useradd -m tester
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

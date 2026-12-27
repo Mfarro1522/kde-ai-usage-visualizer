@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Install the built package with the real install.sh and open the widget in Plasma's
-# own applet host, under a virtual X server. CI only: it needs plasma-sdk
-# (plasmoidviewer), xvfb, dbus, xdotool, imagemagick, nodejs and curl, and it
-# writes to $HOME.
+# own applet hosts, under a virtual X server. CI only: it writes to $HOME and needs
+# plasma-desktop, plasma-sdk, xvfb, dbus, imagemagick, nodejs and curl.
 #
 #   test-plasma.sh <package.tar.gz> <screenshot dir>
 set -euo pipefail
@@ -37,34 +36,44 @@ env -u DISPLAY bash < "$ROOT/install.sh"
 # The next check for updates must offer something, to see the banner.
 echo 99.0.0 > "$rel/latest"
 
-# ── Open it like a panel would ───────────────────────────────────────────
+# ── Sample data: a Claude session that is 58% used ───────────────────────
+mkdir -p "$HOME/.local/bin"
+printf '#!/bin/sh\nexit 1\n' > "$HOME/.local/bin/claude"
+chmod 755 "$HOME/.local/bin" "$HOME/.local/bin/claude"
+node -e '
+const reset = h => new Date(Date.now() + h * 3600e3).toISOString()
+console.log(JSON.stringify({ cachedUsageUtilization: { fetchedAtMs: Date.now(), utilization: {
+    five_hour: { utilization: 58, resets_at: reset(3) },
+    seven_day: { utilization: 21, resets_at: reset(90) } } } }))' > "$HOME/.claude.json"
+
+# ── Open it ──────────────────────────────────────────────────────────────
 export LANG=C.UTF-8 QT_FORCE_STDERR_LOGGING=1
 # shellcheck disable=SC1091
 source "$HOME/.config/plasma-workspace/env/qml-aiusage.sh"
-log="$SHOTS/plasmoidviewer.log"
-plasmoidviewer -a "$ID" -f horizontal -l topedge -s 600x60 > "$log" 2>&1 & viewer=$!
-window=""
-for _ in {1..60}; do
-  window="$(xdotool search --onlyvisible --pid "$viewer" 2>/dev/null | tail -n1 || true)"
-  [[ -n "$window" ]] && break
-  sleep 0.5
-done
-sleep 5
-import -window root "$SHOTS/1-panel.png"
-[[ -n "$window" ]] || { cat "$log"; echo "FAIL: no window"; exit 1; }
-xdotool getwindowgeometry "$window"
-kill -0 "$viewer"
+fail() { cat "$SHOTS"/*.log; echo "FAIL: $*"; exit 1; }
 
-# plasmoidviewer pads the applet; try the centre of its window.
-eval "$(xdotool getwindowgeometry --shell "$window")"
-xdotool mousemove $((X + WIDTH / 2)) $((Y + HEIGHT / 2)) click 1
-sleep 5
-import -window root "$SHOTS/2-popup.png"
-kill -0 "$viewer" || { cat "$log"; echo "FAIL: the host crashed"; exit 1; }
+show() { # name, command...
+  local name="$1" log="$SHOTS/$1.log"; shift
+  "$@" > "$log" 2>&1 & viewer=$!
+  sleep 12
+  import -window root "$SHOTS/$name.png"
+  kill -0 "$viewer" 2>/dev/null || fail "$name: the host exited"
+  kill "$viewer"; wait "$viewer" 2>/dev/null || true
+  echo "── $name ──"; cat "$log"
+  # Hosts keep running, and stay silent about it, when an applet cannot load.
+  ! grep -E "aiusage.*:[0-9]+|does not exist|Applet invalid|is not installed" "$log" || fail "$name: errors above"
+}
 
-echo "── log ──"; cat "$log"
-if grep -E "aiusage.*(Error|is not a type|not installed|unavailable|undefined|Cannot|Unable)" "$log"; then
-  echo "FAIL: the widget reported QML errors"
-  exit 1
-fi
+# The compact representation, in a panel. The provider backend creates this file
+# the first time it runs, so it proves that the C++ plugin was loaded.
+rm -rf "$HOME/.config/aiusage"
+show panel plasmoidviewer -a "$ID" -f horizontal -l topedge -s 600x90
+[[ -f "$HOME/.config/aiusage/plasmoid.conf" ]] || fail "panel: the plugin did not run"
+[[ "$(stat -c %a "$HOME/.config/aiusage/plasmoid.conf")" == 600 ]] || fail "plasmoid.conf is not 0600"
+
+# The popup, in a window of its own. PopupContent.qml asks for the latest release
+# when it is created, so the request proves that it was.
+: > "$rel/log"
+show popup plasmawindowed "$ID"
+grep -q "HEAD latest" "$rel/log" || fail "popup: the content was not created"
 echo "The widget loads in Plasma"
